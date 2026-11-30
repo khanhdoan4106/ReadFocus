@@ -13,7 +13,7 @@ Extension Chrome giúp đọc PDF dễ chịu hơn: tự lập mục lục, tìm
 - **Tìm kiếm**: Ctrl + F hoặc `/`, tìm theo đoạn trong toàn tài liệu (kể cả trang chưa cuộn tới), có tuỳ chọn bỏ dấu tiếng Việt (“chuong” khớp “chương”); Enter / Shift + Enter đi qua từng kết quả, tô vàng trên trang. Bôi đen chữ rồi bấm biểu tượng kính lúp để tìm đoạn đó.
 - **Hình thu nhỏ và thanh bên co giãn**: xem các trang dạng ảnh nhỏ (đánh dấu trang có ghi chú); kéo mép thanh bên để mở rộng khi đọc tóm tắt hay ghi chú.
 - **Ước tính thời gian đọc**: thời gian còn lại của mục đang đọc và của cả tài liệu; tốc độ đọc tự điều chỉnh theo nhịp đọc thực tế, có thể chỉnh tay trong Cài đặt.
-- **Tập trung**: hẹn giờ theo chương hoặc Pomodoro 25/5, focus mode làm mờ trang và giữ một dải sáng quanh dòng đang đọc, thống kê phút và số trang theo ngày.
+- **Tập trung**: hẹn giờ theo chương hoặc Pomodoro 25/5, focus mode làm mờ trang và giữ một dải sáng quanh dòng đang đọc, thống kê phút và số trang theo ngày. Phím `P` bật/tạm dừng hẹn giờ, `F` bật chế độ tập trung, `Space` cuộn trang, `?` xem mọi phím tắt.
 - **Nhận diện tài liệu**: phân loại sách, bài báo, slide; cảnh báo bản scan không có lớp chữ.
 - **Tóm tắt bằng AI (tuỳ chọn)**: tóm tắt từng mục hoặc cả tài liệu (tối đa 100 trang), có ý chính kèm số trang bấm được và thuật ngữ. Dùng key của chính bạn; mặc định tắt.
 - **Nhận dạng chữ (OCR)**: PDF scan được nhận dạng ngay trên máy (tiếng Việt và tiếng Anh), không gửi gì ra mạng; sau đó mục lục, tìm kiếm và tóm tắt dùng được như PDF thường. Chữ nhận dạng có thể sai nên trang được đánh dấu "OCR".

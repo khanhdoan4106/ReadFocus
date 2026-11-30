@@ -3,11 +3,12 @@
 Thư mục làm việc chuẩn là `C:\dev\readfocus\readfocus`. Không làm việc trong OneDrive.
 
 ## Trạng thái
-- Nhánh hiện tại: `feat/v6-reader-tools` (v6), tạo từ `main` 435c91e (sau PR #24 v5), đã mở PR
-- Task đang làm: T42–T45 xong; PR v6 chờ người dùng thử tay và merge
-- Bước tiếp theo chính xác: DỪNG chờ người dùng thử tay (mục "Cần người dùng thử thủ công", phần v6) và merge PR v6. Không còn task mở trong PLAN.
+- Nhánh hiện tại: `fix/v7-qa-polish` (v7), tạo từ `main` ed3b715 (sau PR #25 v6), đã mở PR
+- Task đang làm: T46–T49 xong; PR v7 chờ người dùng thử tay và merge
+- Bước tiếp theo chính xác: DỪNG chờ người dùng thử tay (mục "Cần người dùng thử thủ công", phần v7) và merge PR v7. Không còn task mở trong PLAN.
 
 ## Đã hoàn thành
+- [x] v7 (T46–T49, nhánh `fix/v7-qa-polish`) — thử tay bằng Chrome for Testing nạp `dist/` (Playwright, script tạm ngoài repo) với PDF 180 trang có outline tự tạo, PDF khoá bằng `qpdf --encrypt` và cửa sổ 760 px. Lỗi thấy được và đã sửa: chọn kết quả tìm chỉ về đầu trang; dấu cách gõ ngay sau Ctrl+F bật Pomodoro (ô tìm nhận focus trong `useEffect`, sau lần vẽ); tài liệu dài hỏi lại khoảng trang mỗi lần mở và tab Tìm kiếm báo "Đang chuẩn bị…" mãi; "0 phút" trong mục lục; ghi chú trang rỗng sau N + Esc; nút chế độ tập trung che thanh công cụ; nền mờ cửa sổ hẹp không hiện (thứ tự CSS). Test: `index-range`, `pickFocusSpan`, `tests/app/viewer-tools` (cửa sổ hẹp, mật khẩu, nhớ khoảng trang), `viewer-annotations` (ghi chú rỗng), `viewer-core` (P/Space). Typecheck, lint, test, build, package pass.
 - [x] v6 (T42–T45, nhánh `feat/v6-reader-tools`) — 863 test (thêm `tests/app/viewer-tools`, mở rộng `search`, `pagination`); typecheck, lint, test, build, package pass.
   - T42: `stepResult` và `order: 'document'` trong `src/core/search.ts`; `SearchState` nâng lên `Sidebar` (giữ từ khoá khi đổi tab, reset khi đổi tài liệu); `SearchRequest {id, query}` thay cho bộ đếm; Ctrl/⌘ + F trong `useShortcuts` chạy cả khi đang gõ ô khác (trừ khi có hộp thoại).
   - T43: `ThumbnailGrid.tsx` (IntersectionObserver từng ảnh, huỷ render khi gỡ; không có IntersectionObserver thì chỉ hiện khung); `thumbnailScale`; lựa chọn Đề mục / Hình thu nhỏ lưu `localStorage` `readfocus.tocView`.
@@ -93,6 +94,10 @@ Thư mục làm việc chuẩn là `C:\dev\readfocus\readfocus`. Không làm vi�
 - **Cảnh báo khi test tự động**: pdf.js v6 dùng `requestAnimationFrame` để render, nên khi cửa sổ Chrome test bị ẩn/che, render treo ở `renderTask.promise` và text layer rỗng. Đây là hành vi của pdf.js (tab ẩn cũng bị throttle), không phải lỗi app; khi test bằng công cụ browser phải thay tạm `window.requestAnimationFrame` bằng `setTimeout` trong trang. Sự kiện `scroll` thật cũng có thể không phát khi tab không hiển thị — khi đó phải `dispatchEvent(new Event('scroll'))`.
 
 ## Quyết định đã đưa ra (và lý do)
+- v7: đổi `Space` từ bật/tạm dừng hẹn giờ sang cuộn trang (mọi trình đọc PDF đều cuộn bằng Space; thử tay thấy gõ dấu cách bật nhầm Pomodoro), hẹn giờ dùng `P`. Đây là đổi phím tắt ghi trong PLAN v0, đã ghi chú ở mục Phím tắt của PLAN và CHANGELOG.
+- v7: khoảng trang đã lập chỉ mục lưu trong bản ghi `documents` (trường tuỳ chọn, không đổi version DB) nên tự xoá cùng "Xoá dữ liệu của tài liệu".
+- v7: ghi chú trang vừa tạo bằng N mà đóng khi chưa gõ chữ và chưa đổi màu thì bị bỏ ngay, không hỏi: mục đó chưa chứa nội dung nào của người dùng (luật "không xoá nội dung người dùng tự tạo mà không xác nhận" vẫn giữ cho mọi ghi chú có chữ hoặc đã mở lại để sửa).
+- v7: snapshot `viewer-behavior` cập nhật có chủ đích (chữ hiển thị: dòng phím tắt Space/P).
 - v6: hình thu nhỏ nằm trong tab Mục lục (nút chuyển Đề mục / Hình thu nhỏ) thay vì thêm tab thứ 9, vì hàng tab đã chật.
 - v6: kết quả tìm từ khoá xếp theo thứ tự trong tài liệu (vẫn lấy 50 đoạn khớp nhất) để Enter đi lần lượt như Ctrl+F; tìm theo ý nghĩa giữ thứ tự theo độ liên quan.
 - v6: Ctrl + F chỉ được chặn khi đã mở tài liệu; ở màn hình bắt đầu, tìm của trình duyệt chạy như thường.
@@ -219,6 +224,7 @@ Thư mục làm việc chuẩn là `C:\dev\readfocus\readfocus`. Không làm vi�
 - **Thẻ điền chỗ trống ưu tiên thuật ngữ của tóm tắt (sửa theo review PR #11)**: tiếng Việt viết từng âm tiết nên "từ dài nhất" thường vô nghĩa hoặc không có. `clozeFromSentence(câu, thuật ngữ)` che thuật ngữ dài nhất của chính `record.terms` xuất hiện nguyên cụm trong câu (NFC, không phân biệt hoa thường, ranh giới từ, chỉ lần đầu); không khớp thì văn bản tiếng Việt (`looksVietnamese`) bị bỏ qua, văn bản khác che từ dài nhất nhưng chỉ ở vị trí nguyên vẹn, không thay chuỗi con. Hệ quả: tóm tắt tiếng Việt cho ít thẻ điền chỗ trống hơn trước nhưng thẻ nào có cũng có nghĩa.
 
 ## Cần người dùng thử thủ công / trả lời
+- v7: Ctrl + F rồi gõ ngay một cụm có dấu cách (ví dụ "xác suất"): chữ vào đúng ô, hẹn giờ không bật; Enter nhiều lần trên một trang có nhiều chỗ khớp: trang cuộn tới đúng dòng, dòng đó tô cam. Space/Shift + Space cuộn, P bật/tạm dừng hẹn giờ. Mở một sách > 100 trang đang đọc dở ở giữa: khoảng gợi ý quanh trang đó; lập chỉ mục, đóng, mở lại: không hỏi lại; tab Tìm kiếm có dòng "Đang tìm trong trang…" và "Đổi khoảng trang". Cửa sổ hẹp: nền mờ, bấm nền để đóng thanh bên, chọn mục lục thì thanh bên tự đóng. Chế độ tập trung: nút ở góc dưới phải. N rồi Esc: không còn ghi chú rỗng trong tab Ghi chú.
 - v6 (load unpacked bản build của nhánh `feat/v6-reader-tools`):
   - Ctrl + F (và ⌘ + F trên Mac) khi đang đọc: mở tab Tìm kiếm, con trỏ trong ô, từ khoá cũ được chọn sẵn; gõ rồi Enter nhiều lần đi lần lượt qua các trang, Shift + Enter đi lùi, "x / n" đúng; đổi sang tab khác rồi quay lại vẫn còn từ khoá.
   - Bôi đen chữ → thanh nổi có Sao chép (dán thử ra chỗ khác) và kính lúp (mở tìm với đoạn đó). Cuộn trang khi đang bôi đen: thanh nổi đi theo; đóng tài liệu: thanh nổi biến mất.

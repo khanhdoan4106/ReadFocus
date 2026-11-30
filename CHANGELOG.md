@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### Đổi (v7)
+- `Space` / `Shift + Space` cuộn xuống/lên một màn hình như các trình đọc PDF khác; bắt đầu/tạm dừng hẹn giờ chuyển sang phím `P`.
+
+### Sửa (v7)
+- Chọn kết quả tìm kiếm chỉ nhảy về đầu trang; nay cuộn tới đúng dòng và tô đậm dòng đó.
+- Gõ ngay sau Ctrl + F có thể lọt phím ra ngoài ô tìm (dấu cách bật hẹn giờ).
+- Mỗi lần mở lại tài liệu dài phải chọn lại khoảng trang để lập chỉ mục; nay nhớ khoảng cũ. Khoảng gợi ý lần đầu nằm quanh trang đang đọc.
+- Tab Tìm kiếm hiện "Đang chuẩn bị chỉ mục…" mãi khi tài liệu dài chưa chọn khoảng trang.
+- Mục lục hiện "0 phút" trước khi lập chỉ mục.
+- Bấm N rồi đóng ngay để lại một ghi chú trang rỗng.
+- Nút điều khiển chế độ tập trung che mất zoom và các nút trên thanh công cụ.
+- Cửa sổ hẹp: thanh bên che trang sau khi chọn mục lục; nay tự đóng, có nền mờ để bấm ra ngoài đóng.
+
 ### Sửa
 - Thanh nổi của vùng chọn chữ còn ở lại sau khi đóng tài liệu, và đứng yên khi cuộn trang.
 - Một số màu chữ trong popover và thanh nổi dùng biến CSS không tồn tại (`--text`).
