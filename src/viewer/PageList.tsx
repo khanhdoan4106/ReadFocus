@@ -27,7 +27,7 @@ type PageListProps = {
   scrollerRef: RefObject<HTMLElement | null>;
   onMeasured: (page: number, size: PageSize) => void;
   onCurrentPageChange: (page: number) => void;
-  onRenderError: () => void;
+  onFollowLink: (dest: string | unknown[]) => void;
 };
 
 function samePages(a: ReadonlySet<number>, b: ReadonlySet<number>): boolean {
@@ -57,7 +57,7 @@ export function PageList({
   scrollerRef,
   onMeasured,
   onCurrentPageChange,
-  onRenderError,
+  onFollowLink,
 }: PageListProps) {
   const [activePages, setActivePages] = useState<ReadonlySet<number>>(() => new Set([1, 2]));
   const listRef = useRef<HTMLDivElement>(null);
@@ -141,7 +141,7 @@ export function PageList({
                 onDrawArea={onDrawArea}
                 onOpenAnnotation={onOpenAnnotation}
                 onMeasured={onMeasured}
-                onRenderError={onRenderError}
+                onFollowLink={onFollowLink}
               />
             ) : (
               <div class="page-slot__placeholder" aria-hidden="true" />

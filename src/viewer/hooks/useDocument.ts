@@ -1,7 +1,19 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { sha256Hex } from '../../core/hash';
-import { clampPage, fitWidthScale, stepZoom } from '../../core/pagination';
+import {
+  clampPage,
+  EMPTY_HISTORY,
+  goBack,
+  goForward,
+  parseZoomMode,
+  recordJump,
+  scaleForMode,
+  stepZoom,
+  wheelZoom,
+  type JumpHistory,
+  type ZoomMode,
+} from '../../core/pagination';
 import { fileNameFromUrl, isFileUrl } from '../../core/pdf-url';
 import { readRequestedPdfUrl } from '../../core/pdf-redirect';
 import { acceptPageReport, canPersistProgress } from '../../core/progress';
@@ -13,17 +25,44 @@ import {
   countAnnotationsForDoc,
   deleteDocumentData,
   loadProgress,
+  type DocumentSource,
   recordDocumentOpen,
   saveProgress,
 } from '../../storage/db';
 import { type PageSize } from '../PageList';
 import { openPdfData, readPdfFile } from '../pdf';
+import { pickPdfFile } from '../file-access';
 
 import { type ErrorReason } from '../labels';
 import type { RefObject } from 'preact';
 
 type Status = 'empty' | 'opening' | 'ready' | 'error';
 const FALLBACK_PAGE_SIZE: PageSize = { width: 612, height: 792 };
+/** Khoảng đệm quanh trang trong vùng đọc (padding của `.content--document`). */
+const PAGE_GUTTER_X = 48;
+const PAGE_GUTTER_Y = 48;
+const ZOOM_MODE_KEY = 'readfocus.zoomMode';
+/** Khoảng trống phía trên trang khi nhảy tới trang đó. */
+const PAGE_TOP_MARGIN = 8;
+
+function readZoomMode(): ZoomMode {
+  try {
+    return parseZoomMode(localStorage.getItem(ZOOM_MODE_KEY));
+  } catch {
+    return 'page-width';
+  }
+}
+
+function saveZoomMode(mode: ZoomMode): void {
+  try {
+    localStorage.setItem(ZOOM_MODE_KEY, mode);
+  } catch {
+    // Không lưu được thì lần sau dùng chế độ mặc định.
+  }
+}
+
+/** Vị trí đang đọc tính theo trang, để giữ nguyên chỗ đọc khi đổi zoom. */
+type ScrollAnchor = { page: number; fraction: number; left: number };
 
 async function hashData(data: ArrayBuffer): Promise<string | null> {
   try {
@@ -52,6 +91,12 @@ export type DocumentLifecycle = {
   resetStats: () => void;
 };
 
+export type OpenOptions = {
+  password?: string;
+  /** Cách mở lại tài liệu từ danh sách "Đọc gần đây". */
+  source?: DocumentSource;
+};
+
 type Input = {
   lifecycle: RefObject<DocumentLifecycle>;
   showToast: (message: string) => void;
@@ -67,6 +112,12 @@ export function useDocument({ lifecycle, showToast }: Input) {
   const [pageNumber, setPageNumber] = useState(1);
   const [pageDraft, setPageDraft] = useState('1');
   const [scale, setScale] = useState(1);
+  const [zoomMode, setZoomModeState] = useState<ZoomMode>(readZoomMode);
+  const zoomModeRef = useRef(zoomMode);
+  zoomModeRef.current = zoomMode;
+  const [history, setHistory] = useState<JumpHistory>(EMPTY_HISTORY);
+  // File đang chờ mật khẩu: người dùng nhập xong thì mở lại đúng file này.
+  const pendingFileRef = useRef<{ file: File; source?: DocumentSource } | null>(null);
   const [pageSizes, setPageSizes] = useState<Record<number, PageSize>>({});
   const [highlight, setHighlight] = useState<{
     page: number;
@@ -80,6 +131,8 @@ export function useDocument({ lifecycle, showToast }: Input) {
   const closeRef = useRef<(() => Promise<void>) | null>(null);
   const pageNumberRef = useRef(pageNumber);
   pageNumberRef.current = pageNumber;
+  const docIdRef = useRef(docId);
+  docIdRef.current = docId;
   // Trang đích trong lúc chờ nhảy tới tiến độ đã lưu; `null` khi không khôi phục.
   const restoringRef = useRef<number | null>(null);
   // Tiến độ trên máy này lúc mở tài liệu (cho đồng bộ biết bản từ máy khác có mới hơn không).
@@ -102,11 +155,14 @@ export function useDocument({ lifecycle, showToast }: Input) {
     setPageDraft(String(pageNumber));
   }, [pageNumber]);
 
+  const historyRef = useRef(history);
+  historyRef.current = history;
+
   const scrollToPage = useCallback((page: number) => {
     const scroller = contentRef.current;
     const slot = scroller?.querySelector<HTMLElement>(`.page-slot[data-page="${page}"]`);
     if (scroller && slot) {
-      scroller.scrollTo({ top: Math.max(slot.offsetTop - 8, 0) });
+      scroller.scrollTo({ top: Math.max(slot.offsetTop - PAGE_TOP_MARGIN, 0) });
     }
   }, []);
 
@@ -119,25 +175,52 @@ export function useDocument({ lifecycle, showToast }: Input) {
     [scrollToPage],
   );
 
-  const handleSearchResult = useCallback(
-    (page: number, query: string, ignoreDiacritics: boolean) => {
-      goToPage(page);
-      setHighlight({ page, query, ignoreDiacritics });
+  /** Nhảy xa (mục lục, kết quả tìm, liên kết...): ghi lại trang hiện tại để quay lại được. */
+  const jumpToPage = useCallback(
+    (next: number) => {
+      const from = pageNumberRef.current;
+      const target = clampPage(next, docRef.current?.numPages ?? 1);
+      setHistory((current) => recordJump(current, from, target));
+      goToPage(target);
     },
     [goToPage],
+  );
+
+  const navigateBack = useCallback(() => {
+    const step = goBack(historyRef.current, pageNumberRef.current);
+    if (!step) return;
+    setHistory(step.history);
+    goToPage(step.page);
+  }, [goToPage]);
+
+  const navigateForward = useCallback(() => {
+    const step = goForward(historyRef.current, pageNumberRef.current);
+    if (!step) return;
+    setHistory(step.history);
+    goToPage(step.page);
+  }, [goToPage]);
+
+  const handleSearchResult = useCallback(
+    (page: number, query: string, ignoreDiacritics: boolean) => {
+      jumpToPage(page);
+      setHighlight({ page, query, ignoreDiacritics });
+    },
+    [jumpToPage],
   );
 
   const handleCitation = useCallback(
     (page: number, quote: string) => {
-      goToPage(page);
+      jumpToPage(page);
       setHighlight({ page, query: quote, ignoreDiacritics: true, quote: true });
     },
-    [goToPage],
+    [jumpToPage],
   );
 
   const handleFile = useCallback(
-    async (file: File) => {
+    async (file: File, options: OpenOptions = {}) => {
+      const { password, source } = options;
       setStatus('opening');
+      pendingFileRef.current = null;
       const read = await readPdfFile(file);
 
       if (!read.ok) {
@@ -146,9 +229,16 @@ export function useDocument({ lifecycle, showToast }: Input) {
         return;
       }
 
-      const [result, hash] = await Promise.all([openPdfData(read.data), hashData(read.data)]);
+      const [result, hash] = await Promise.all([
+        openPdfData(read.data, password),
+        hashData(read.data),
+      ]);
 
       if (!result.ok) {
+        if (result.reason === 'password' || result.reason === 'wrong-password') {
+          pendingFileRef.current = source ? { file, source } : { file };
+          setFileName(file.name);
+        }
         setError(result.reason);
         setStatus('error');
         return;
@@ -164,7 +254,6 @@ export function useDocument({ lifecycle, showToast }: Input) {
       await lifecycle.current.restoreOcr(hash);
 
       const baseViewport = (await result.doc.getPage(1)).getViewport({ scale: 1 });
-      const availableWidth = (contentRef.current?.clientWidth ?? 0) - 48;
       const stored = hash ? await loadProgress(hash, result.doc.numPages) : null;
       const resumePage = stored?.page ?? 1;
 
@@ -180,7 +269,14 @@ export function useDocument({ lifecycle, showToast }: Input) {
       setPageNumber(resumePage);
       setPageDraft(String(resumePage));
       setPageSizes({ 1: { width: baseViewport.width, height: baseViewport.height } });
-      setScale(availableWidth > 0 ? fitWidthScale(baseViewport.width, availableWidth) : 1);
+      setHistory(EMPTY_HISTORY);
+      // Mức zoom theo chế độ đã chọn; khung đọc đổi kích thước (thanh bên hiện ra) thì
+      // ResizeObserver bên dưới tính lại.
+      const firstPage = { width: baseViewport.width, height: baseViewport.height };
+      const area = availableArea();
+      setScale((current) =>
+        area ? scaleForMode(zoomModeRef.current, current, firstPage, area) : current,
+      );
       setStatus('ready');
 
       // Tài liệu mới: bỏ mẫu đọc của tài liệu trước, bắt đầu đo từ trang khôi phục.
@@ -192,6 +288,7 @@ export function useDocument({ lifecycle, showToast }: Input) {
           name: file.name,
           size: file.size,
           pageCount: result.doc.numPages,
+          ...(source ? { source } : {}),
         });
       }
       lifecycle.current.openSummaries(hash);
@@ -210,6 +307,25 @@ export function useDocument({ lifecycle, showToast }: Input) {
     [scrollToPage],
   );
 
+  /** Nút "Mở PDF": dùng hộp chọn có handle để nhớ file; không có thì dùng `<input>`. */
+  const openPicker = useCallback(async () => {
+    try {
+      const picked = await pickPdfFile();
+      if (picked)
+        await handleFile(picked.file, { source: { kind: 'file', handle: picked.handle } });
+    } catch {
+      inputRef.current?.click();
+    }
+  }, [handleFile]);
+
+  const unlockWithPassword = useCallback(
+    (password: string) => {
+      const pending = pendingFileRef.current;
+      if (pending) void handleFile(pending.file, { ...pending, password });
+    },
+    [handleFile],
+  );
+
   const openFromUrl = useCallback(
     async (url: string) => {
       if (isFileUrl(url)) {
@@ -226,7 +342,7 @@ export function useDocument({ lifecycle, showToast }: Input) {
         const file = new File([blob], fileNameFromUrl(url), {
           type: blob.type || 'application/pdf',
         });
-        await handleFile(file);
+        await handleFile(file, { source: { kind: 'url', url } });
       } catch {
         setError('fetch');
         setStatus('error');
@@ -256,11 +372,6 @@ export function useDocument({ lifecycle, showToast }: Input) {
     });
   }, []);
 
-  const handleRenderError = useCallback(() => {
-    setError('render');
-    setStatus('error');
-  }, []);
-
   const handleCurrentPageChange = useCallback((page: number) => {
     const accepted = acceptPageReport(page, restoringRef.current);
     if (accepted !== null) setPageNumber(accepted);
@@ -278,6 +389,11 @@ export function useDocument({ lifecycle, showToast }: Input) {
 
   /** Đóng tài liệu đang mở và xoá trạng thái phân tích trong bộ nhớ. */
   const resetDocument = useCallback(async () => {
+    // Ghi ngay trang đang đọc (lần ghi chờ 400 ms sẽ bị huỷ khi đóng tài liệu).
+    const closingId = docIdRef.current;
+    if (closingId && canPersistProgress(restoringRef.current)) {
+      await saveProgress(closingId, pageNumberRef.current);
+    }
     lifecycle.current.invalidateAnalysis();
     await closeRef.current?.();
     closeRef.current = null;
@@ -286,6 +402,7 @@ export function useDocument({ lifecycle, showToast }: Input) {
     setDoc(null);
     setDocId(null);
     setFileName('');
+    setHistory(EMPTY_HISTORY);
     setStatus('empty');
     lifecycle.current.clearAnalysis();
     setHighlight(null);
@@ -345,34 +462,134 @@ export function useDocument({ lifecycle, showToast }: Input) {
     [resetDocument, showToast],
   );
 
+  /** Kích thước vùng đọc trừ khoảng đệm; `null` khi chưa đo được. */
+  function availableArea(): { width: number; height: number } | null {
+    const scroller = contentRef.current;
+    if (!scroller) return null;
+    const width = scroller.clientWidth - PAGE_GUTTER_X;
+    const height = scroller.clientHeight - PAGE_GUTTER_Y;
+    return width > 0 ? { width, height } : null;
+  }
+
+  // Giữ đúng chỗ đang đọc khi đổi zoom: ghi lại vị trí trong trang trước khi đổi rồi cuộn lại.
+  const anchorRef = useRef<ScrollAnchor | null>(null);
+  const captureAnchor = useCallback(() => {
+    if (anchorRef.current) return;
+    const scroller = contentRef.current;
+    const page = pageNumberRef.current;
+    const slot = scroller?.querySelector<HTMLElement>(`.page-slot[data-page="${page}"]`);
+    if (!scroller || !slot || slot.offsetHeight === 0) {
+      anchorRef.current = { page, fraction: 0, left: 0.5 };
+      return;
+    }
+    const fraction = (scroller.scrollTop - (slot.offsetTop - PAGE_TOP_MARGIN)) / slot.offsetHeight;
+    const maxLeft = scroller.scrollWidth - scroller.clientWidth;
+    anchorRef.current = {
+      page,
+      fraction: Math.min(Math.max(fraction, 0), 1),
+      left: maxLeft > 0 ? scroller.scrollLeft / maxLeft : 0.5,
+    };
+  }, []);
+
+  const pageSizesRef = useRef(pageSizes);
+  pageSizesRef.current = pageSizes;
+  const scaleRef = useRef(scale);
+  scaleRef.current = scale;
+
   const previousScaleRef = useRef(scale);
-  const anchorPageRef = useRef<number | null>(null);
   useEffect(() => {
     if (previousScaleRef.current === scale) return;
     previousScaleRef.current = scale;
-    const target = anchorPageRef.current ?? pageNumberRef.current;
-    anchorPageRef.current = null;
+    const anchor = anchorRef.current ?? { page: pageNumberRef.current, fraction: 0, left: 0.5 };
+    anchorRef.current = null;
     const timer = setTimeout(() => {
-      scrollToPage(target);
-      setPageNumber(target);
+      const scroller = contentRef.current;
+      const slot = scroller?.querySelector<HTMLElement>(`.page-slot[data-page="${anchor.page}"]`);
+      if (!scroller || !slot) return;
+      scroller.scrollTo({
+        top: Math.max(slot.offsetTop - PAGE_TOP_MARGIN + anchor.fraction * slot.offsetHeight, 0),
+        left: anchor.left * Math.max(scroller.scrollWidth - scroller.clientWidth, 0),
+      });
+      setPageNumber(anchor.page);
     }, 0);
     return () => clearTimeout(timer);
-  }, [scale, scrollToPage]);
+  }, [scale]);
 
-  const handleZoom = (direction: 1 | -1) => {
-    anchorPageRef.current = pageNumberRef.current;
-    setScale((current) => stepZoom(current, direction));
-  };
+  const changeScale = useCallback(
+    (next: number | ((current: number) => number)) => {
+      captureAnchor();
+      setScale(next);
+    },
+    [captureAnchor],
+  );
 
-  const handleFitWidth = () => {
-    if (!doc) return;
-    const baseSize = pageSizes[pageNumberRef.current] ?? pageSizes[1] ?? FALLBACK_PAGE_SIZE;
-    const availableWidth = (contentRef.current?.clientWidth ?? 0) - 48;
-    if (availableWidth > 0) {
-      anchorPageRef.current = pageNumberRef.current;
-      setScale(fitWidthScale(baseSize.width, availableWidth));
-    }
-  };
+  /** Tính lại zoom theo chế độ vừa/khít với trang đang đọc và khung hiện tại. */
+  const refit = useCallback(
+    (mode: ZoomMode) => {
+      if (mode === 'custom') return;
+      const area = availableArea();
+      if (!area) return;
+      const sizes = pageSizesRef.current;
+      const page = sizes[pageNumberRef.current] ?? sizes[1] ?? FALLBACK_PAGE_SIZE;
+      const next = scaleForMode(mode, scaleRef.current, page, area);
+      if (Math.abs(next - scaleRef.current) >= 0.005) changeScale(next);
+    },
+    [changeScale],
+  );
+
+  const setZoomMode = useCallback(
+    (mode: ZoomMode) => {
+      setZoomModeState(mode);
+      saveZoomMode(mode);
+      refit(mode);
+    },
+    [refit],
+  );
+
+  // Khung đọc đổi kích thước (thanh bên ẩn/hiện, đổi cỡ cửa sổ): giữ trang vừa khung.
+  useEffect(() => {
+    const scroller = contentRef.current;
+    if (!scroller || status !== 'ready' || typeof ResizeObserver === 'undefined') return;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => refit(zoomModeRef.current));
+    });
+    observer.observe(scroller);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [status, refit]);
+
+  const customZoom = useCallback(
+    (next: number | ((current: number) => number)) => {
+      setZoomModeState('custom');
+      saveZoomMode('custom');
+      changeScale(next);
+    },
+    [changeScale],
+  );
+
+  const handleZoom = useCallback(
+    (direction: 1 | -1) => customZoom((current) => stepZoom(current, direction)),
+    [customZoom],
+  );
+
+  const handleFitWidth = useCallback(() => setZoomMode('page-width'), [setZoomMode]);
+
+  // Ctrl + con lăn hoặc chụm hai ngón trên touchpad: zoom tài liệu thay vì zoom cả trang web.
+  useEffect(() => {
+    const scroller = contentRef.current;
+    if (!scroller || status !== 'ready') return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      customZoom((current) => wheelZoom(current, event.deltaY));
+    };
+    scroller.addEventListener('wheel', onWheel, { passive: false });
+    return () => scroller.removeEventListener('wheel', onWheel);
+  }, [status, customZoom]);
 
   const commitPageDraft = () => {
     const parsed = Number.parseInt(pageDraft, 10);
@@ -380,7 +597,8 @@ export function useDocument({ lifecycle, showToast }: Input) {
       setPageDraft(String(pageNumber));
       return;
     }
-    goToPage(parsed);
+    if (parsed === pageNumber) return;
+    jumpToPage(parsed);
   };
 
   return {
@@ -393,6 +611,9 @@ export function useDocument({ lifecycle, showToast }: Input) {
     pageDraft,
     setPageDraft,
     scale,
+    zoomMode,
+    setZoomMode,
+    customZoom,
     pageSizes,
     highlight,
     inputRef,
@@ -400,11 +621,18 @@ export function useDocument({ lifecycle, showToast }: Input) {
     docRef,
     pageNumberRef,
     goToPage,
+    jumpToPage,
+    navigateBack,
+    navigateForward,
+    backPage: history.back[history.back.length - 1] ?? null,
+    unlockWithPassword,
+    openPicker,
+    openFromUrl,
+    closeDocument: resetDocument,
     handleFile,
     handleSearchResult,
     handleCitation,
     handleMeasured,
-    handleRenderError,
     handleCurrentPageChange,
     handleZoom,
     handleFitWidth,

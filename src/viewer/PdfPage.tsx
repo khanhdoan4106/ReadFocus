@@ -9,6 +9,8 @@ import { t } from '../i18n';
 import { AnnotationLayer, hitTest } from './AnnotationLayer';
 import type { PageSize } from './PageList';
 import { reflowRects } from './text-layer-rects';
+import { canvasPixelRatio } from '../core/pagination';
+import { pageLinks, type PageLink, type RawLinkAnnotation } from '../core/links';
 
 export type TextHighlight = {
   query: string;
@@ -37,7 +39,8 @@ type PdfPageProps = {
   onDrawArea?: (page: number, rect: Rect, x: number, y: number) => void;
   onOpenAnnotation?: (id: string, x: number, y: number) => void;
   onMeasured: (page: number, size: PageSize) => void;
-  onRenderError: () => void;
+  /** Bấm liên kết nội bộ của PDF (mục lục, trích dẫn, chú thích cuối trang). */
+  onFollowLink?: (dest: string | unknown[]) => void;
 };
 
 function paintHighlight(container: HTMLElement, highlight: TextHighlight | null): void {
@@ -67,17 +70,19 @@ export function PdfPage({
   onDrawArea,
   onOpenAnnotation,
   onMeasured,
-  onRenderError,
+  onFollowLink,
 }: PdfPageProps) {
   const pageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   // Tăng mỗi lần text layer dựng xong: lúc đó mới tính lại được rect của highlight đã `moved`.
   const [layerVersion, setLayerVersion] = useState(0);
+  // Một trang vẽ lỗi chỉ báo lỗi tại trang đó (có nút thử lại), các trang khác vẫn đọc được.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [links, setLinks] = useState<readonly PageLink[]>([]);
   const measuredRef = useRef(onMeasured);
-  const errorHandlerRef = useRef(onRenderError);
   measuredRef.current = onMeasured;
-  errorHandlerRef.current = onRenderError;
 
   useEffect(() => {
     let cancelled = false;
@@ -101,7 +106,11 @@ export function PdfPage({
         });
 
         const viewport = page.getViewport({ scale });
-        const pixelRatio = window.devicePixelRatio || 1;
+        const pixelRatio = canvasPixelRatio(
+          viewport.width,
+          viewport.height,
+          window.devicePixelRatio || 1,
+        );
 
         pageElement.style.setProperty('--total-scale-factor', String(scale));
         pageElement.style.width = `${Math.floor(viewport.width)}px`;
@@ -122,6 +131,27 @@ export function PdfPage({
         await renderTask.promise;
         if (cancelled) return;
 
+        // Liên kết không ảnh hưởng việc đọc: lỗi đọc chú thích thì chỉ không có liên kết.
+        void page
+          .getAnnotations({ intent: 'display' })
+          .then((items: RawLinkAnnotation[]) => {
+            if (cancelled) return;
+            setLinks(
+              pageLinks(
+                items,
+                ([x1, y1, x2, y2]) => [
+                  ...(viewport.convertToViewportPoint(x1, y1) as number[]),
+                  ...(viewport.convertToViewportPoint(x2, y2) as number[]),
+                ],
+                viewport.width,
+                viewport.height,
+              ),
+            );
+          })
+          .catch(() => {
+            if (!cancelled) setLinks([]);
+          });
+
         textElement.replaceChildren();
         textLayer = new TextLayer({
           textContentSource: page.streamTextContent(),
@@ -132,9 +162,7 @@ export function PdfPage({
         if (!cancelled) setLayerVersion((value) => value + 1);
       } catch (error) {
         const name = error instanceof Error ? error.name : '';
-        if (!cancelled && name !== 'RenderingCancelledException') {
-          errorHandlerRef.current();
-        }
+        if (!cancelled && name !== 'RenderingCancelledException') setFailed(true);
       }
     })();
 
@@ -143,7 +171,7 @@ export function PdfPage({
       renderTask?.cancel();
       textLayer?.cancel();
     };
-  }, [doc, pageNumber, scale]);
+  }, [doc, pageNumber, scale, attempt]);
 
   // Highlight `moved`: tính lại rect từ khoảng ký tự mới trên text layer rồi báo để lưu đè.
   // Chưa có text layer hoặc ánh xạ thất bại thì không báo gì (và không vẽ rect cũ).
@@ -198,6 +226,22 @@ export function PdfPage({
       }}
     >
       <canvas ref={canvasRef} />
+      {failed && (
+        <div class="pdf-page__error" role="alert">
+          <p>{t.pageRenderFailed(pageNumber)}</p>
+          <button
+            type="button"
+            class="secondary-button"
+            onClick={(event) => {
+              event.stopPropagation();
+              setFailed(false);
+              setAttempt((value) => value + 1);
+            }}
+          >
+            {t.pageRenderRetry}
+          </button>
+        </div>
+      )}
       <AnnotationLayer
         annotations={annotations}
         areaMode={areaMode}
@@ -206,6 +250,44 @@ export function PdfPage({
         onOpen={(id, x, y) => onOpenAnnotation?.(id, x, y)}
       />
       <div class="textLayer" ref={textRef} />
+      {links.length > 0 && !areaMode && (
+        <div class="link-layer">
+          {links.map((link, index) => {
+            const style = {
+              left: `${link.left}%`,
+              top: `${link.top}%`,
+              width: `${link.width}%`,
+              height: `${link.height}%`,
+            };
+            return link.kind === 'external' ? (
+              <a
+                key={index}
+                class="page-link"
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={link.url}
+                aria-label={t.linkExternal(link.url)}
+                style={style}
+                onClick={(event) => event.stopPropagation()}
+              />
+            ) : (
+              <a
+                key={index}
+                class="page-link"
+                href="#"
+                aria-label={t.linkInternalShort}
+                style={style}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onFollowLink?.(link.dest);
+                }}
+              />
+            );
+          })}
+        </div>
+      )}
       {ocr && (
         <>
           <div class="ocr-layer" aria-hidden="true">

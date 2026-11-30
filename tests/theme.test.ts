@@ -27,3 +27,15 @@ describe('resolveTheme', () => {
     expect(resolveTheme('system', false)).toBe('light');
   });
 });
+
+import { parsePageTheme } from '../src/core/theme';
+
+describe('parsePageTheme', () => {
+  it('nhận ba màu trang, giá trị lạ về bình thường', () => {
+    expect(parsePageTheme('dark')).toBe('dark');
+    expect(parsePageTheme('sepia')).toBe('sepia');
+    expect(parsePageTheme('normal')).toBe('normal');
+    expect(parsePageTheme('Sepia')).toBe('normal');
+    expect(parsePageTheme(null)).toBe('normal');
+  });
+});

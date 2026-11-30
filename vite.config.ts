@@ -5,9 +5,10 @@ import { defineConfig } from 'vite';
 import manifest from './manifest.json' with { type: 'json' };
 import { hfAssets, hfTransform } from './vite-plugins/hf-assets.ts';
 import { ocrAssets } from './vite-plugins/ocr-assets.ts';
+import { pdfjsAssets } from './vite-plugins/pdfjs-assets.ts';
 
 export default defineConfig({
-  plugins: [ocrAssets(), hfTransform(), hfAssets(), preact(), crx({ manifest })],
+  plugins: [ocrAssets(), pdfjsAssets(), hfTransform(), hfAssets(), preact(), crx({ manifest })],
   worker: { format: 'es', plugins: () => [hfTransform()] },
   build: {
     rollupOptions: {

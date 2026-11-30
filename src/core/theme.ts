@@ -14,3 +14,15 @@ export function resolveTheme(preference: ThemePreference, systemDark: boolean): 
   if (preference === 'light' || preference === 'dark') return preference;
   return systemDark ? 'dark' : 'light';
 }
+
+/**
+ * Màu trang PDF khi đọc: giữ nguyên, tối (đảo màu, đỡ chói khi đọc đêm) hoặc giấy ngả vàng.
+ * Chỉ đổi cách hiển thị bằng CSS, không sửa file.
+ */
+export type PageTheme = 'normal' | 'dark' | 'sepia';
+
+export const PAGE_THEME_SETTING_KEY = 'pageTheme';
+
+export function parsePageTheme(value: unknown): PageTheme {
+  return value === 'dark' || value === 'sepia' ? value : 'normal';
+}

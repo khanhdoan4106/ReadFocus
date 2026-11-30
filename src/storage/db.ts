@@ -15,6 +15,7 @@ import type { QaRecord } from '../core/ask/types';
 import type { EmbeddingRecord } from '../core/embed/types';
 import type { OcrPageRecord } from '../core/ocr/pages';
 import { sanitizeSummaryRecord, type SummaryRecord } from '../core/summarize/record';
+import type { DocumentSource as RecentSource } from '../core/recent';
 
 const DB_NAME = 'readfocus';
 /**
@@ -24,6 +25,9 @@ const DB_NAME = 'readfocus';
  */
 const DB_VERSION = 4;
 
+/** Handle file của File System Access API hoặc địa chỉ web. */
+export type DocumentSource = RecentSource<FileSystemFileHandle>;
+
 export type DocumentMeta = {
   id: string;
   name: string;
@@ -31,6 +35,10 @@ export type DocumentMeta = {
   pageCount: number;
   addedAt: number;
   lastOpenedAt: number;
+  /** Cách mở lại không cần tìm file (handle của file hoặc địa chỉ web); có thể thiếu. */
+  source?: DocumentSource;
+  /** Người dùng đã bỏ khỏi danh sách "Đọc gần đây" (dữ liệu đọc vẫn giữ). */
+  hidden?: boolean;
 };
 
 export type PageText = {
@@ -187,21 +195,79 @@ function getDb(): Promise<IDBPDatabase<ReadFocusDB>> {
 
 /** Ghi metadata tài liệu, giữ nguyên `addedAt` nếu đã từng mở trước đó. */
 export async function recordDocumentOpen(
-  meta: Omit<DocumentMeta, 'addedAt' | 'lastOpenedAt'>,
+  meta: Omit<DocumentMeta, 'addedAt' | 'lastOpenedAt' | 'hidden'>,
 ): Promise<void> {
-  try {
+  const write = async (source: DocumentSource | undefined) => {
     const db = await getDb();
     const tx = db.transaction('documents', 'readwrite');
     const existing = await tx.store.get(meta.id);
     const now = Date.now();
-    await tx.store.put({
-      ...meta,
+    const keep = source ?? existing?.source;
+    const record: DocumentMeta = {
+      id: meta.id,
+      name: meta.name,
+      size: meta.size,
+      pageCount: meta.pageCount,
       addedAt: existing?.addedAt ?? now,
       lastOpenedAt: now,
-    });
+    };
+    if (keep) record.source = keep;
+    await tx.store.put(record);
     await tx.done;
+  };
+  try {
+    await write(meta.source);
   } catch {
-    // Metadata chỉ để hiển thị về sau; lỗi lưu trữ không được chặn việc đọc.
+    // Không lưu được handle (trình duyệt không hỗ trợ) thì vẫn lưu metadata.
+    try {
+      if (meta.source) await write(undefined);
+    } catch {
+      // Metadata chỉ để hiển thị về sau; lỗi lưu trữ không được chặn việc đọc.
+    }
+  }
+}
+
+/** Metadata và tiến độ của mọi tài liệu, cho danh sách "Đọc gần đây". */
+export async function loadRecentDocuments(): Promise<{
+  documents: DocumentMeta[];
+  progress: Map<string, number>;
+}> {
+  try {
+    const db = await getDb();
+    const [documents, progress] = await Promise.all([
+      db.getAll('documents'),
+      db.getAll('progress'),
+    ]);
+    return {
+      documents,
+      progress: new Map(progress.map((item) => [item.docId, item.page])),
+    };
+  } catch {
+    return { documents: [], progress: new Map() };
+  }
+}
+
+/** Nguồn mở lại của một tài liệu (handle hoặc địa chỉ), nếu có. */
+export async function loadDocumentSource(docId: string): Promise<DocumentSource | null> {
+  try {
+    const db = await getDb();
+    return (await db.get('documents', docId))?.source ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Bỏ khỏi danh sách gần đây; không xoá tiến độ, ghi chú hay tóm tắt. Mở lại thì hiện lại. */
+export async function hideRecentDocument(docId: string): Promise<boolean> {
+  try {
+    const db = await getDb();
+    const tx = db.transaction('documents', 'readwrite');
+    const existing = await tx.store.get(docId);
+    if (existing) await tx.store.put({ ...existing, hidden: true });
+    await tx.done;
+    return true;
+  } catch {
+    return false;
   }
 }
 
