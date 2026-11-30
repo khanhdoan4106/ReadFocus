@@ -7,7 +7,8 @@ import { buildSearchIndex, type SearchIndex } from '../../core/search';
 import { countWords } from '../../core/text';
 import { buildToc, type TocPage, type TocResult } from '../../core/toc';
 import { t } from '../../i18n';
-import { clearPageTexts, savePageTexts } from '../../storage/db';
+import { clearPageTexts, loadIndexRange, saveIndexRange, savePageTexts } from '../../storage/db';
+import { defaultIndexRange, sanitizeIndexRange, type PageSpan } from '../../core/index-range';
 import { extractRange, INDEX_PAGE_LIMIT, readOutline } from '../extract';
 
 import type { RefObject } from 'preact';
@@ -32,6 +33,8 @@ export function useExtraction({ ocrTextRef, indexedRangeRef }: Input) {
   const [searchIndex, setSearchIndex] = useState<SearchIndex | null>(null);
   const [pageWords, setPageWords] = useState<Record<number, number>>({});
   const [extractedPages, setExtractedPages] = useState<TextPage[]>([]);
+  // Tài liệu dài chỉ lập chỉ mục một phần: khoảng đó (để tìm kiếm nói rõ và cho đổi khoảng).
+  const [partialRange, setPartialRange] = useState<PageSpan | null>(null);
 
   // Mỗi lần mở tài liệu hoặc lập chỉ mục lại thì tăng lên để dừng lượt trích cũ.
   const analysisTokenRef = useRef(0);
@@ -46,6 +49,7 @@ export function useExtraction({ ocrTextRef, indexedRangeRef }: Input) {
 
       if (id) void clearPageTexts(id);
       indexedRangeRef.current = { from, to };
+      setPartialRange(to - from + 1 < pdfDoc.numPages ? { from, to } : null);
 
       const pending: { page: number; text: string }[] = [];
       const flush = () => {
@@ -139,12 +143,13 @@ export function useExtraction({ ocrTextRef, indexedRangeRef }: Input) {
     }
 
     setIndexRange(null);
+    if (docId) void saveIndexRange(docId, { from, to });
     void runExtraction(doc, from, to, docId);
   };
 
   /** Tài liệu mới: xoá kết quả cũ rồi bắt đầu trích (tài liệu dài thì chờ người dùng chọn khoảng trang). */
   const begin = useCallback(
-    (pdfDoc: PDFDocumentProxy, hash: string | null) => {
+    (pdfDoc: PDFDocumentProxy, hash: string | null, startPage = 1) => {
       setPageWords({});
       setExtractedPages([]);
       analysisTokenRef.current += 1;
@@ -153,11 +158,23 @@ export function useExtraction({ ocrTextRef, indexedRangeRef }: Input) {
       setSearchIndex(null);
       setIndexRange(null);
       setRangeError(null);
+      setPartialRange(null);
       setAnalysis({ phase: 'idle' });
 
       if (pdfDoc.numPages > INDEX_PAGE_LIMIT) {
-        setIndexRange({ from: '1', to: String(INDEX_PAGE_LIMIT) });
         void loadOutlineToc(pdfDoc, token);
+        // Đã lập chỉ mục tài liệu này trước đây: dùng lại khoảng cũ, không hỏi lại.
+        // Chưa có thì đề xuất khoảng quanh trang đang đọc.
+        void (hash ? loadIndexRange(hash) : Promise.resolve(null)).then((stored) => {
+          if (analysisTokenRef.current !== token) return;
+          const saved = sanitizeIndexRange(stored, pdfDoc.numPages, INDEX_PAGE_LIMIT);
+          if (saved) {
+            void runExtraction(pdfDoc, saved.from, saved.to, hash);
+            return;
+          }
+          const suggested = defaultIndexRange(pdfDoc.numPages, startPage, INDEX_PAGE_LIMIT);
+          setIndexRange({ from: String(suggested.from), to: String(suggested.to) });
+        });
       } else {
         void runExtraction(pdfDoc, 1, pdfDoc.numPages, hash);
       }
@@ -172,12 +189,21 @@ export function useExtraction({ ocrTextRef, indexedRangeRef }: Input) {
 
   /** Bỏ mục lục, chỉ mục và văn bản đã trích của tài liệu đã đóng hoặc đã xoá. */
   const clear = useCallback(() => {
+    setPartialRange(null);
     setToc(null);
     setSearchIndex(null);
     setAnalysis({ phase: 'idle' });
     setPageWords({});
     setExtractedPages([]);
   }, []);
+
+  /** Mở lại form chọn khoảng trang (đổi phần tài liệu được lập chỉ mục). */
+  const changeRange = useCallback(() => {
+    const current = partialRange;
+    if (!current) return;
+    setRangeError(null);
+    setIndexRange({ from: String(current.from), to: String(current.to) });
+  }, [partialRange]);
 
   /** Bỏ lựa chọn khoảng trang và lỗi của nó. */
   const clearRange = useCallback(() => {
@@ -190,6 +216,8 @@ export function useExtraction({ ocrTextRef, indexedRangeRef }: Input) {
     indexRange,
     setIndexRange,
     rangeError,
+    partialRange,
+    changeRange,
     toc,
     searchIndex,
     pageWords,

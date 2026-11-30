@@ -110,6 +110,8 @@ export function Toolbar(props: Props) {
           <button
             type="button"
             class="toolbar__button toolbar__button--primary"
+            aria-label={t.openFile}
+            title={t.openFile}
             onClick={onChooseFile}
           >
             <IconFolder />

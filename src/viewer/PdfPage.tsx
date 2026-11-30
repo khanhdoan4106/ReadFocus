@@ -4,7 +4,7 @@ import { ocrHighlightRects } from '../core/ocr/highlight';
 import { isLowConfidence } from '../core/ocr/pages';
 import type { OcrPageView } from '../core/ocr/types';
 import type { Annotation, Rect } from '../core/annotate/types';
-import { matchesQuery, spanInQuote } from '../core/search';
+import { matchesQuery, pickFocusSpan, spanInQuote } from '../core/search';
 import { t } from '../i18n';
 import { AnnotationLayer, hitTest } from './AnnotationLayer';
 import type { PageSize } from './PageList';
@@ -17,6 +17,8 @@ export type TextHighlight = {
   ignoreDiacritics: boolean;
   /** `query` là câu trích dẫn dài: tô các span nằm trong câu đó thay vì span chứa câu. */
   quote?: boolean;
+  /** Đoạn văn của kết quả tìm kiếm: cuộn tới dòng khớp trong đoạn này và tô đậm hơn. */
+  context?: string;
 };
 
 type PdfPageProps = {
@@ -52,6 +54,29 @@ function paintHighlight(container: HTMLElement, highlight: TextHighlight | null)
         : matchesQuery(span.textContent ?? '', highlight.query, highlight.ignoreDiacritics));
     span.classList.toggle('textLayer__match', matched);
   }
+}
+
+/** Tô đậm dòng khớp của kết quả đang chọn và cuộn vùng đọc để dòng đó nằm ở 1/3 màn hình. */
+function focusMatch(container: HTMLElement, highlight: TextHighlight): boolean {
+  const spans = [...container.querySelectorAll<HTMLElement>('span')];
+  if (spans.length === 0) return false;
+  for (const span of spans) span.classList.remove('textLayer__match--current');
+  const index = pickFocusSpan(
+    spans.map((span) => span.textContent ?? ''),
+    highlight.query,
+    highlight.context,
+    highlight.ignoreDiacritics,
+  );
+  const target = spans[index];
+  if (!target) return true;
+  target.classList.add('textLayer__match--current');
+  const scroller = container.closest<HTMLElement>('.content');
+  if (scroller) {
+    const box = target.getBoundingClientRect();
+    const view = scroller.getBoundingClientRect();
+    scroller.scrollBy({ top: box.top - view.top - view.height / 3 });
+  }
+  return true;
 }
 
 export function PdfPage({
@@ -187,12 +212,20 @@ export function PdfPage({
     }
   }, [layerVersion, reflow, pageText, onReflow, onReflowFailed]);
 
+  // Kết quả tìm kiếm đã được cuộn tới (mỗi lần bấm là một object mới, cuộn đúng một lần).
+  const focusedRef = useRef<TextHighlight | null>(null);
+
   // Text layer được dựng bất đồng bộ, nên vừa tô ngay vừa theo dõi thay đổi của nó.
   useEffect(() => {
     const element = textRef.current;
     if (!element) return;
 
-    const apply = () => paintHighlight(element, highlight ?? null);
+    const apply = () => {
+      paintHighlight(element, highlight ?? null);
+      if (highlight?.context !== undefined && focusedRef.current !== highlight) {
+        if (focusMatch(element, highlight)) focusedRef.current = highlight;
+      }
+    };
     apply();
     const observer = new MutationObserver(apply);
     observer.observe(element, { childList: true, subtree: true });

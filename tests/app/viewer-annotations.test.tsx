@@ -191,6 +191,19 @@ describe.each(CATALOGS)('ghi chú trong viewer ($code)', ({ code, text }) => {
     expect(saved[0]).toMatchObject({ kind: 'page', page: 1, note: 'Đọc lại trang này' });
   });
 
+  it('N rồi đóng ngay khi chưa gõ gì thì không để lại ghi chú trang rỗng', async () => {
+    await open();
+    fireEvent.keyDown(document.body, { key: 'n' });
+    const dialog = await screen.findByRole('dialog', { name: text.annotPopoverLabel });
+    await waitFor(async () =>
+      expect(await loadAnnotations(await docIdOf('sach.pdf'))).toHaveLength(1),
+    );
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    await waitFor(async () =>
+      expect(await loadAnnotations(await docIdOf('sach.pdf'))).toHaveLength(0),
+    );
+  });
+
   it('phím H/N không chạy khi đang gõ trong ô ghi chú', async () => {
     await open();
     fireEvent.keyDown(document.body, { key: 'n' });

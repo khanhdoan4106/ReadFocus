@@ -78,6 +78,15 @@ export function NoticeBar({
           <button type="submit" class="notice__button">
             {t.indexStart}
           </button>
+          {extraction.partialRange !== null && (
+            <button
+              type="button"
+              class="notice__button notice__button--plain"
+              onClick={extraction.clearRange}
+            >
+              {t.indexCancel}
+            </button>
+          )}
           {rangeError && (
             <p class="notice__error" role="alert">
               {rangeError}

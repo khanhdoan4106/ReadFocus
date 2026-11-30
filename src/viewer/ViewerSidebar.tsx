@@ -54,7 +54,12 @@ type Props = {
   onDeleteAll: (includeNotes: boolean) => void;
   onSelectPage: (page: number) => void;
   onSelectCitation: (page: number, quote: string) => void;
-  onSelectResult: (page: number, query: string, ignoreDiacritics: boolean) => void;
+  onSelectResult: (
+    page: number,
+    query: string,
+    ignoreDiacritics: boolean,
+    context?: string,
+  ) => void;
 };
 
 /** Thanh bên: ghép dữ liệu của các hook thành props cho từng tab. */
@@ -120,6 +125,11 @@ export function ViewerSidebar({
       currentPage={pageNumber}
       building={analysis.phase === 'extracting'}
       index={searchIndex}
+      searchCoverage={{
+        range: extraction.partialRange,
+        waiting: extraction.indexRange !== null,
+        onChangeRange: extraction.changeRange,
+      }}
       wordsPerMinute={wordsPerMinute}
       focus={{
         timer,

@@ -113,3 +113,64 @@ describe('viewer v6: hình thu nhỏ và độ rộng thanh bên', () => {
     await waitFor(() => expect(Number(handle.getAttribute('aria-valuenow'))).toBe(300));
   });
 });
+
+describe('viewer v7: cửa sổ hẹp và mật khẩu', () => {
+  it('cửa sổ hẹp: thanh bên mặc định đóng; chọn mục lục thì tự đóng để thấy trang', async () => {
+    const original = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { value: 800, configurable: true });
+    try {
+      await openBook();
+      expect(screen.queryByRole('tablist')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: t.sidebarShow }));
+      fireEvent.click(await screen.findByRole('button', { name: /Mở đầu/ }));
+      await waitFor(() => expect(screen.queryByRole('tablist')).toBeNull());
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: original, configurable: true });
+    }
+  });
+
+  it('màn hình mật khẩu nêu tên file', async () => {
+    const { pdfPasswords } = await import('./mocks');
+    const view = renderApp();
+    pdfPasswords.set('bi-mat.pdf', 'abc');
+    await openFile(view.container, registerPdf('bi-mat.pdf', ['Nội dung.']));
+    expect(await screen.findByRole('heading', { name: t.passwordTitle })).toBeTruthy();
+    expect(screen.getByText('bi-mat.pdf')).toBeTruthy();
+  });
+});
+
+describe('viewer v7: tài liệu dài nhớ khoảng trang đã lập chỉ mục', () => {
+  it('lập chỉ mục một khoảng, mở lại không hỏi lại; tìm kiếm nói rõ khoảng và cho đổi', async () => {
+    const pages = Array.from({ length: 130 }, (_, index) => `Trang số ${index + 1} nói về chủ đề.`);
+    const view = renderApp();
+    await openFile(view.container, registerPdf('dai.pdf', pages));
+    await waitForReady();
+
+    // Chưa chọn khoảng: tab Tìm kiếm hướng dẫn thay vì "Đang chuẩn bị…".
+    fireEvent.click(tab(t.searchTab));
+    expect(await screen.findByText(t.searchWaitingRange)).toBeTruthy();
+
+    const from = screen.getByLabelText(t.indexFrom) as HTMLInputElement;
+    const to = screen.getByLabelText(t.indexTo) as HTMLInputElement;
+    expect([from.value, to.value]).toEqual(['1', '100']);
+    fireEvent.input(from, { target: { value: '21' } });
+    fireEvent.input(to, { target: { value: '120' } });
+    fireEvent.click(screen.getByRole('button', { name: t.indexStart }));
+    expect(await screen.findByText(t.searchCoverage(21, 120))).toBeTruthy();
+
+    // Đóng rồi mở lại đúng file: tự lập chỉ mục khoảng cũ, không hiện form.
+    fireEvent.click(screen.getByRole('button', { name: t.closeDocument }));
+    await screen.findByText(t.emptyTitle);
+    await openFile(view.container, registerPdf('dai.pdf', pages));
+    await waitForReady();
+    fireEvent.click(tab(t.searchTab));
+    expect(await screen.findByText(t.searchCoverage(21, 120))).toBeTruthy();
+    expect(screen.queryByLabelText(t.indexFrom)).toBeNull();
+
+    // Đổi khoảng: form hiện lại với khoảng hiện tại, "Giữ khoảng cũ" đóng form.
+    fireEvent.click(screen.getByRole('button', { name: t.searchChangeRange }));
+    expect((screen.getByLabelText(t.indexFrom) as HTMLInputElement).value).toBe('21');
+    fireEvent.click(screen.getByRole('button', { name: t.indexCancel }));
+    await waitFor(() => expect(screen.queryByLabelText(t.indexFrom)).toBeNull());
+  });
+});
