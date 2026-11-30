@@ -5,6 +5,15 @@
 ## [Unreleased]
 
 ### Sửa
+- Thanh nổi của vùng chọn chữ còn ở lại sau khi đóng tài liệu, và đứng yên khi cuộn trang.
+- Một số màu chữ trong popover và thanh nổi dùng biến CSS không tồn tại (`--text`).
+
+### Thêm (v6)
+- Ctrl + F mở tìm kiếm của ReadFocus; Enter / Shift + Enter đi qua từng kết quả theo thứ tự trong tài liệu, hiện vị trí "x / n"; từ khoá còn nguyên khi đổi tab.
+- Hình thu nhỏ các trang trong tab Mục lục, có đánh dấu trang có ghi chú.
+- Kéo để đổi độ rộng thanh bên (nhớ giữa các lần mở); cửa sổ hẹp thì thanh bên nổi đè lên trang.
+- Thanh chọn chữ có nút Sao chép và Tìm trong tài liệu.
+
 - PDF dùng font CID (tiếng Trung/Nhật/Hàn, nhiều file xuất từ Word/LaTeX) trích ra chữ rác, font chuẩn không nhúng vẽ sai khoảng cách, ảnh JPEG 2000/JBIG2 trong bản scan hiện trắng: nay kèm sẵn cmaps, font chuẩn và bộ giải mã của pdf.js trong extension.
 - Mở tài liệu lần đầu, trang bị tràn xuống dưới thanh bên vì "vừa chiều rộng" tính trước khi thanh bên hiện.
 - Một trang vẽ lỗi làm đóng cả tài liệu; nay chỉ trang đó báo lỗi kèm nút Thử lại. Zoom lớn trên màn hình HiDPI không còn làm trang trắng.

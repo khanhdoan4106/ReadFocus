@@ -437,3 +437,12 @@ Mục tiêu: sửa các lỗi hiển thị trên PDF thật và đưa thao tác 
 - [x] **T39** Liên kết trong PDF: chú thích Link thành vùng bấm được; http/https/mailto mở tab mới, liên kết nội bộ nhảy trang (có ghi lịch sử); bỏ scheme không an toàn (`src/core/links.ts`).
 - [x] **T40** Đọc gần đây: màn hình bắt đầu liệt kê tài liệu đã mở (tiến độ, thời điểm), mở lại bằng handle của File System Access API hoặc địa chỉ web; bỏ khỏi danh sách không xoá dữ liệu; nút Đóng tài liệu (`src/core/recent.ts`, trường tuỳ chọn `source`/`hidden` của store `documents`, không đổi version DB).
 - [x] **T41** Giao diện: thanh công cụ dạng icon có nhãn (aria-label + title kèm phím tắt), ẩn điều khiển tài liệu khi chưa mở file, thanh tiến độ đọc, nút chế độ tập trung; màu trang PDF (giữ nguyên / giấy vàng / nền tối); thẻ Pomodoro không còn hiện "Đọc chương 00:00" khi chưa chạy.
+
+## v6 — Công cụ đọc (nhánh `feat/v6-reader-tools`)
+
+Tiếp v5, cùng luật: không thêm quyền, không thêm dependency, không gọi mạng mới.
+
+- [x] **T42** Tìm kiểu Ctrl+F: Ctrl/⌘ + F mở tab Tìm kiếm (tìm được cả trang chưa vẽ, tìm của trình duyệt thì không); Enter / Shift + Enter / F3 đi qua từng kết quả (vòng ở hai đầu, `stepResult`), hiện "x / n", kết quả đang chọn được tô trong danh sách; kết quả từ khoá xếp theo thứ tự trong tài liệu (`order: 'document'`); từ khoá giữ nguyên khi đổi tab.
+- [x] **T43** Hình thu nhỏ: tab Mục lục có hai cách xem Đề mục / Hình thu nhỏ (nhớ lựa chọn); ảnh chỉ vẽ khi lọt vào tầm nhìn, đánh dấu trang đang đọc và số ghi chú của trang; bấm để nhảy (có Quay lại).
+- [x] **T44** Thanh bên đổi độ rộng: kéo mép trái, phím ←/→ (Shift: bước lớn), Home hoặc bấm đúp về mặc định; nhớ độ rộng; chừa ít nhất 45% cửa sổ cho trang. Cửa sổ dưới 900 px: thanh bên nổi đè lên trang và mặc định đóng.
+- [x] **T45** Thanh chọn chữ: thêm Sao chép và Tìm trong tài liệu; thanh nổi đi theo vùng chọn khi cuộn và biến mất khi đóng tài liệu.

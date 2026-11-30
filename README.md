@@ -10,7 +10,8 @@ Extension Chrome giúp đọc PDF dễ chịu hơn: tự lập mục lục, tìm
 - **Đọc gần đây**: màn hình bắt đầu liệt kê tài liệu đã mở kèm trang đang đọc dở; bấm để mở lại ngay (file chọn bằng nút Mở PDF hoặc kéo thả, và PDF từ web).
 - **Màu trang**: giữ nguyên, giấy vàng hoặc nền tối để đọc đêm (chỉ đổi cách hiển thị).
 - **Mục lục tự động**: lấy bookmark của PDF trước, sau đó đoán tiêu đề theo cỡ chữ và từ khoá, gom slide cùng chủ đề, cuối cùng chia mỗi 10 trang. Bấm một mục để nhảy tới.
-- **Tìm kiếm**: tìm theo đoạn, có tuỳ chọn bỏ dấu tiếng Việt (“chuong” khớp “chương”), hiện snippet và tô vàng kết quả trên trang.
+- **Tìm kiếm**: Ctrl + F hoặc `/`, tìm theo đoạn trong toàn tài liệu (kể cả trang chưa cuộn tới), có tuỳ chọn bỏ dấu tiếng Việt (“chuong” khớp “chương”); Enter / Shift + Enter đi qua từng kết quả, tô vàng trên trang. Bôi đen chữ rồi bấm biểu tượng kính lúp để tìm đoạn đó.
+- **Hình thu nhỏ và thanh bên co giãn**: xem các trang dạng ảnh nhỏ (đánh dấu trang có ghi chú); kéo mép thanh bên để mở rộng khi đọc tóm tắt hay ghi chú.
 - **Ước tính thời gian đọc**: thời gian còn lại của mục đang đọc và của cả tài liệu; tốc độ đọc tự điều chỉnh theo nhịp đọc thực tế, có thể chỉnh tay trong Cài đặt.
 - **Tập trung**: hẹn giờ theo chương hoặc Pomodoro 25/5, focus mode làm mờ trang và giữ một dải sáng quanh dòng đang đọc, thống kê phút và số trang theo ngày.
 - **Nhận diện tài liệu**: phân loại sách, bài báo, slide; cảnh báo bản scan không có lớp chữ.
