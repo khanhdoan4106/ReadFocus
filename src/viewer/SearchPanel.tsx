@@ -1,23 +1,45 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { chunkPreview, type RetrievedChunk } from '../core/embed/retrieve';
-import { searchIndex as runSearch, type SearchIndex } from '../core/search';
+import { searchIndex as runSearch, stepResult, type SearchIndex } from '../core/search';
 import { t } from '../i18n';
 import { Dialog } from './Dialog';
 import type { SemanticApi } from './semantic';
+import { IconChevronDown, IconChevronUp } from './icons';
+
+/** Trạng thái ô tìm giữ ở thanh bên, để đổi tab rồi quay lại vẫn còn từ khoá và vị trí. */
+export type SearchState = {
+  query: string;
+  ignoreDiacritics: boolean;
+  /** Kết quả đang chọn (Enter/Shift+Enter), -1 khi chưa chọn. */
+  active: number;
+};
+
+export const EMPTY_SEARCH: SearchState = { query: '', ignoreDiacritics: true, active: -1 };
 
 type SearchPanelProps = {
   index: SearchIndex | null;
   semantic: SemanticApi;
   focusRequest: number;
+  state: SearchState;
+  onChange: (state: SearchState) => void;
   onSelectResult: (page: number, query: string, ignoreDiacritics: boolean) => void;
 };
 
 const SEMANTIC_LIMIT = 10;
 const KEYWORD_POOL = 30;
 
-export function SearchPanel({ index, semantic, focusRequest, onSelectResult }: SearchPanelProps) {
-  const [query, setQuery] = useState('');
-  const [ignoreDiacritics, setIgnoreDiacritics] = useState(true);
+export function SearchPanel({
+  index,
+  semantic,
+  focusRequest,
+  state,
+  onChange,
+  onSelectResult,
+}: SearchPanelProps) {
+  const { query, ignoreDiacritics, active } = state;
+  const setQuery = (value: string) => onChange({ ...state, query: value, active: -1 });
+  const setIgnoreDiacritics = (value: boolean) =>
+    onChange({ ...state, ignoreDiacritics: value, active: -1 });
   const [semanticOn, setSemanticOn] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [semanticResults, setSemanticResults] = useState<{
@@ -35,9 +57,20 @@ export function SearchPanel({ index, semantic, focusRequest, onSelectResult }: S
     };
   }, []);
 
+  // Ctrl+F, "/" hoặc "Tìm" trên thanh chọn chữ: đưa con trỏ vào ô và chọn sẵn từ khoá để gõ đè.
   useEffect(() => {
-    if (focusRequest > 0) inputRef.current?.focus();
+    if (focusRequest <= 0) return;
+    inputRef.current?.focus();
+    inputRef.current?.select();
   }, [focusRequest]);
+
+  const listRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (active < 0) return;
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-result="${active}"]`)
+      ?.scrollIntoView?.({ block: 'nearest' });
+  }, [active]);
 
   // Đổi tài liệu hoặc nguồn embedding thì kết quả theo ý nghĩa cũ không còn đúng.
   useEffect(() => {
@@ -52,12 +85,25 @@ export function SearchPanel({ index, semantic, focusRequest, onSelectResult }: S
 
   const keywordResults = useMemo(() => {
     if (!index || query.trim() === '') return [];
-    return runSearch(index, query, { ignoreDiacritics });
+    return runSearch(index, query, { ignoreDiacritics, order: 'document' });
   }, [index, query, ignoreDiacritics]);
+
+  /** Enter/Shift+Enter hoặc nút ↑↓: chọn kết quả kế tiếp và nhảy tới trang của nó. */
+  const step = (direction: 1 | -1) => {
+    const next = stepResult(active, keywordResults.length, direction);
+    const hit = keywordResults[next];
+    if (!hit) return;
+    onChange({ ...state, active: next });
+    onSelectResult(hit.page, query, ignoreDiacritics);
+  };
 
   const submit = (event: Event) => {
     event.preventDefault();
-    if (!showSemantic || query.trim() === '' || searching) return;
+    if (!showSemantic) {
+      step(1);
+      return;
+    }
+    if (query.trim() === '' || searching) return;
     const text = query.trim();
     const hits = index
       ? runSearch(index, text, { ignoreDiacritics, limit: KEYWORD_POOL }).map((hit) => ({
@@ -86,7 +132,47 @@ export function SearchPanel({ index, semantic, focusRequest, onSelectResult }: S
           aria-label={t.searchPlaceholder}
           value={query}
           onInput={(event) => setQuery(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (showSemantic) return;
+            if (
+              (event.key === 'Enter' && event.shiftKey) ||
+              (event.key === 'F3' && event.shiftKey)
+            ) {
+              event.preventDefault();
+              step(-1);
+            } else if (event.key === 'F3') {
+              event.preventDefault();
+              step(1);
+            }
+          }}
         />
+        {!showSemantic && keywordResults.length > 0 && (
+          <div class="search__nav">
+            <span class="search__position" aria-live="polite">
+              {active >= 0
+                ? t.searchPosition(active + 1, keywordResults.length)
+                : t.searchResultCount(keywordResults.length)}
+            </span>
+            <button
+              type="button"
+              class="toolbar__icon"
+              aria-label={t.searchPrevious}
+              title={`${t.searchPrevious} (Shift + Enter)`}
+              onClick={() => step(-1)}
+            >
+              <IconChevronUp />
+            </button>
+            <button
+              type="button"
+              class="toolbar__icon"
+              aria-label={t.searchNext}
+              title={`${t.searchNext} (Enter)`}
+              onClick={() => step(1)}
+            >
+              <IconChevronDown />
+            </button>
+          </div>
+        )}
         {showSemantic && (
           <button type="submit" class="notice__button" disabled={searching}>
             {t.searchSubmit}
@@ -197,14 +283,18 @@ export function SearchPanel({ index, semantic, focusRequest, onSelectResult }: S
         <p class="sidebar__empty">{t.searchNoResults(query.trim())}</p>
       ) : (
         <>
-          <p class="search__count">{t.searchResultCount(keywordResults.length)}</p>
-          <ul class="search__results">
+          <ul class="search__results" ref={listRef}>
             {keywordResults.map((hit, index_) => (
               <li key={`${hit.page}-${index_}`}>
                 <button
                   type="button"
-                  class="search__result"
-                  onClick={() => onSelectResult(hit.page, query, ignoreDiacritics)}
+                  class={`search__result${index_ === active ? ' search__result--active' : ''}`}
+                  data-result={index_}
+                  aria-current={index_ === active ? 'true' : undefined}
+                  onClick={() => {
+                    onChange({ ...state, active: index_ });
+                    onSelectResult(hit.page, query, ignoreDiacritics);
+                  }}
                 >
                   <span class="search__page">{t.tocPageRange(hit.page, hit.page)}</span>
                   <span class="search__snippet">{hit.snippet}</span>

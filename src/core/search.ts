@@ -16,6 +16,11 @@ export type SearchOptions = {
   /** Bỏ dấu tiếng Việt ở cả chỉ mục lẫn từ khoá ("chuong" khớp "chương"). */
   ignoreDiacritics: boolean;
   limit?: number;
+  /**
+   * `relevance` (mặc định): đoạn khớp nhiều nhất trước. `document`: vẫn lấy `limit` đoạn khớp
+   * nhất nhưng xếp theo thứ tự trong tài liệu, để Enter đi lần lượt như Ctrl+F của trình duyệt.
+   */
+  order?: 'relevance' | 'document';
 };
 
 type IndexedParagraph = {
@@ -120,7 +125,11 @@ export function searchIndex(
     combineWith: 'OR',
   });
 
-  return results.slice(0, options.limit ?? 50).map((result) => {
+  const top = results.slice(0, options.limit ?? 50);
+  if (options.order === 'document') {
+    top.sort((a, b) => Number(a.page) - Number(b.page) || Number(a.id) - Number(b.id));
+  }
+  return top.map((result) => {
     const text = typeof result.text === 'string' ? result.text : '';
     return {
       page: Number(result.page),
@@ -185,4 +194,14 @@ export function makeSnippet(
   const snippet = words.slice(start, end).join(' ');
 
   return `${start > 0 ? '… ' : ''}${snippet}${end < words.length ? ' …' : ''}`;
+}
+
+/**
+ * Kết quả kế tiếp khi bấm Enter (tiến) hoặc Shift+Enter (lùi) trong ô tìm, vòng lại ở hai đầu
+ * như Ctrl+F của trình duyệt. `current` là -1 khi chưa chọn kết quả nào; trả -1 khi không có kết quả.
+ */
+export function stepResult(current: number, count: number, direction: 1 | -1): number {
+  if (count <= 0) return -1;
+  if (current < 0 || current >= count) return direction === 1 ? 0 : count - 1;
+  return (current + direction + count) % count;
 }

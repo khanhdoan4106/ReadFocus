@@ -186,3 +186,30 @@ describe('readingProgress', () => {
     expect(readingProgress(1, 0)).toBe(0);
   });
 });
+
+import { clampSidebarWidth, SIDEBAR_DEFAULT_WIDTH, thumbnailScale } from '../src/core/pagination';
+
+describe('thumbnailScale', () => {
+  it('thu trang về đúng bề rộng ảnh nhỏ, không phóng to trang nhỏ', () => {
+    expect(thumbnailScale(612, 112)).toBeCloseTo(112 / 612);
+    expect(thumbnailScale(80, 112)).toBe(1);
+    expect(thumbnailScale(0, 112)).toBe(0.2);
+  });
+});
+
+describe('clampSidebarWidth', () => {
+  it('kẹp trong khoảng và chừa chỗ cho trang đọc', () => {
+    expect(clampSidebarWidth(400, 1600)).toBe(400);
+    expect(clampSidebarWidth(100, 1600)).toBe(260);
+    expect(clampSidebarWidth(2000, 1600)).toBe(720);
+    expect(clampSidebarWidth(600, 1000)).toBe(550);
+    // Cửa sổ rất hẹp: vẫn giữ mức tối thiểu.
+    expect(clampSidebarWidth(500, 400)).toBe(260);
+  });
+
+  it('giá trị lạ về mặc định', () => {
+    expect(clampSidebarWidth('abc', 1600)).toBe(SIDEBAR_DEFAULT_WIDTH);
+    expect(clampSidebarWidth(null, 1600)).toBe(SIDEBAR_DEFAULT_WIDTH);
+    expect(clampSidebarWidth('420', 1600)).toBe(420);
+  });
+});

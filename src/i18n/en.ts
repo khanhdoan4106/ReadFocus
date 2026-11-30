@@ -48,6 +48,21 @@ export const en: Messages = {
   linkInternalShort: 'Link within the document',
   linkInternal: (page: number) => `Go to page ${page}`,
 
+  searchPosition: (current: number, total: number) => `${current} / ${total}`,
+  searchPrevious: 'Previous result',
+  searchNext: 'Next result',
+  sidebarResize: 'Sidebar width',
+  sidebarResizeHint: 'Drag to resize, double-click to reset',
+  tocViewLabel: 'View',
+  tocViewOutline: 'Outline',
+  tocViewPages: 'Thumbnails',
+  thumbsLabel: 'Page thumbnails',
+  thumbPage: (page: number) => `Page ${page}`,
+  thumbPageWithNotes: (page: number, notes: number) =>
+    `Page ${page}, ${notes} ${notes === 1 ? 'note' : 'notes'}`,
+  selectionCopy: 'Copy',
+  selectionCopied: 'Text copied.',
+  selectionSearch: 'Search the document',
   closeDocument: 'Close document',
 
   recentTitle: 'Recent',
@@ -417,7 +432,10 @@ export const en: Messages = {
   deleteFailed: "Couldn't delete the data. Try again later.",
   shortcutsTitle: 'Shortcuts',
   shortcuts: [
-    { keys: '/', label: 'Search' },
+    {
+      keys: '/  Ctrl + F',
+      label: 'Search the document (Enter: next result, Shift + Enter: previous)',
+    },
     { keys: 'F', label: 'Turn focus mode on or off' },
     { keys: 'T', label: 'Hide or show the sidebar' },
     { keys: '← →', label: 'Previous page, next page' },

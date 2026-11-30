@@ -361,6 +361,7 @@ body {
   display: flex;
   flex: 1;
   min-height: 0;
+  position: relative;
 }
 
 .content {
@@ -410,12 +411,193 @@ body {
 
 .sidebar {
   flex: none;
-  width: 280px;
+  width: 300px;
   display: flex;
   flex-direction: column;
   background: var(--surface);
   border-left: 1px solid var(--border);
   overflow: hidden;
+  position: relative;
+}
+
+/* Tay nắm đổi độ rộng ở mép trái thanh bên. */
+.sidebar__resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  width: 7px;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.sidebar__resize::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background: transparent;
+  transition: background 0.15s;
+}
+
+.sidebar__resize:hover::after,
+.sidebar__resize:focus-visible::after,
+.is-resizing .sidebar__resize::after {
+  background: var(--accent);
+}
+
+.sidebar__resize:focus-visible {
+  outline: none;
+}
+
+.is-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.is-resizing .content {
+  pointer-events: none;
+}
+
+/* Cửa sổ hẹp: thanh bên nổi đè lên trang thay vì bóp trang còn quá nhỏ. */
+@media (max-width: 899px) {
+  .sidebar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    max-width: calc(100% - 2rem);
+    box-shadow: -8px 0 24px rgb(0 0 0 / 0.18);
+  }
+
+  .sidebar__resize {
+    display: none;
+  }
+}
+
+.segmented {
+  display: flex;
+  gap: 2px;
+  margin: 0 0 0.5rem;
+  padding: 2px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.segmented__item {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 0.3rem 0.5rem;
+  cursor: pointer;
+}
+
+.segmented__item .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.segmented__item--on {
+  color: var(--fg);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+.thumbs {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 0.75rem 0.5rem;
+}
+
+.thumb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  width: 100%;
+  padding: 0.3rem;
+  font: inherit;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.thumb:hover {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.thumb__frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 112px;
+}
+
+.thumb__canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 612 / 792;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.22);
+  border: 2px solid transparent;
+  border-radius: 2px;
+}
+
+.thumb--current .thumb__canvas {
+  border-color: var(--accent);
+}
+
+.thumb--current {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.thumb__label {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.thumb__notes {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 1.25rem;
+  padding: 0 0.3rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+  color: #3a3000;
+  background: var(--annot-yellow);
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15);
+}
+
+:root[data-page-theme='dark'] .thumb__canvas--drawn {
+  filter: invert(0.9) hue-rotate(180deg);
+}
+
+:root[data-page-theme='sepia'] .thumb__canvas--drawn {
+  filter: url('#readfocus-paper');
 }
 
 .sidebar__tabs {
@@ -581,6 +763,31 @@ body {
 .search__form .search__input {
   flex: 1;
   min-width: 0;
+}
+
+.search__nav {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.search__nav .toolbar__icon {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.search__position {
+  padding: 0 0.3rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.search__result.search__result--active,
+.search__result.search__result--active:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .search__semantic {
@@ -2003,7 +2210,7 @@ body {
   gap: 6px;
   padding: 6px;
   background: var(--surface);
-  color: var(--text);
+  color: var(--fg);
   border: 1px solid var(--border);
   border-radius: 10px;
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
@@ -2018,13 +2225,43 @@ body {
 }
 
 .annot-swatch--on {
-  border-color: var(--text);
+  border-color: var(--fg);
+}
+
+.annot-bar__divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 2px 2px;
+  background: var(--border);
+}
+
+.annot-bar__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.annot-bar__icon:hover {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+
+.annot-bar__icon:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .annot-bar__note {
   font: inherit;
   padding: 0 10px;
-  color: var(--text);
+  color: var(--fg);
   background: transparent;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -2061,7 +2298,7 @@ body {
 
 .annot-popover__label textarea {
   font: inherit;
-  color: var(--text);
+  color: var(--fg);
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -2080,7 +2317,7 @@ body {
   bottom: 16px;
   margin: 0;
   padding: 8px 12px;
-  color: var(--text);
+  color: var(--fg);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -2140,7 +2377,7 @@ body {
 .notes__filters select,
 .notes__search {
   font: inherit;
-  color: var(--text);
+  color: var(--fg);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -2203,7 +2440,7 @@ body {
   padding: 6px 8px;
   font: inherit;
   text-align: left;
-  color: var(--text);
+  color: var(--fg);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -2236,7 +2473,7 @@ body {
   font: inherit;
   font-size: 0.8125rem;
   padding: 2px 8px;
-  color: var(--text);
+  color: var(--fg);
   background: transparent;
   border: 1px solid var(--border);
   border-radius: 6px;

@@ -4,7 +4,8 @@ import type { Annotation } from '../core/annotate/types';
 import { aiConfigProblem } from '../core/llm/settings';
 import { clampBandHeight, clampMinutes } from '../core/focus';
 import { t } from '../i18n';
-import { Sidebar } from './Sidebar';
+import { Sidebar, type SearchRequest } from './Sidebar';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
 
 import type { useFocusTimer } from './hooks/useFocusTimer';
 import type { useReadingStats } from './hooks/useReadingStats';
@@ -22,6 +23,8 @@ import type { useSemanticIndex } from './semantic';
 
 type Props = {
   ready: boolean;
+  doc: PDFDocumentProxy | null;
+  noteCounts: ReadonlyMap<number, number>;
   pageNumber: number;
   totalPages: number;
   docId: string | null;
@@ -29,7 +32,7 @@ type Props = {
   wordsPerMinute: number;
   chapterMinutes: number;
   currentSection: TocItem | null;
-  searchRequest: number;
+  searchRequest: SearchRequest;
   extraction: ReturnType<typeof useExtraction>;
   focus: ReturnType<typeof useFocusTimer>;
   stats: ReturnType<typeof useReadingStats>;
@@ -57,6 +60,8 @@ type Props = {
 /** Thanh bên: ghép dữ liệu của các hook thành props cho từng tab. */
 export function ViewerSidebar({
   ready,
+  doc,
+  noteCounts,
   pageNumber,
   totalPages,
   docId,
@@ -200,6 +205,8 @@ export function ViewerSidebar({
         onOpenSettings: () => {},
         onSelectCitation: onSelectCitation,
       }}
+      doc={doc}
+      noteCounts={noteCounts}
       summarizedSpans={summarize.summarizedSpans}
       searchRequest={searchRequest}
       onSelectPage={onSelectPage}

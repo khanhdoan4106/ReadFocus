@@ -3,11 +3,16 @@
 Thư mục làm việc chuẩn là `C:\dev\readfocus\readfocus`. Không làm việc trong OneDrive.
 
 ## Trạng thái
-- Nhánh hiện tại: `feat/v5-reader-polish` (v5), tạo từ `main` e130b44 (sau PR #20), đã mở PR
-- Task đang làm: T37–T41 xong; PR v5 chờ người dùng thử tay và merge
-- Bước tiếp theo chính xác: DỪNG chờ người dùng thử tay (mục "Cần người dùng thử thủ công", phần v5) và merge PR v5. Không còn task mở trong PLAN.
+- Nhánh hiện tại: `feat/v6-reader-tools` (v6), tạo từ `main` 435c91e (sau PR #24 v5), đã mở PR
+- Task đang làm: T42–T45 xong; PR v6 chờ người dùng thử tay và merge
+- Bước tiếp theo chính xác: DỪNG chờ người dùng thử tay (mục "Cần người dùng thử thủ công", phần v6) và merge PR v6. Không còn task mở trong PLAN.
 
 ## Đã hoàn thành
+- [x] v6 (T42–T45, nhánh `feat/v6-reader-tools`) — 863 test (thêm `tests/app/viewer-tools`, mở rộng `search`, `pagination`); typecheck, lint, test, build, package pass.
+  - T42: `stepResult` và `order: 'document'` trong `src/core/search.ts`; `SearchState` nâng lên `Sidebar` (giữ từ khoá khi đổi tab, reset khi đổi tài liệu); `SearchRequest {id, query}` thay cho bộ đếm; Ctrl/⌘ + F trong `useShortcuts` chạy cả khi đang gõ ô khác (trừ khi có hộp thoại).
+  - T43: `ThumbnailGrid.tsx` (IntersectionObserver từng ảnh, huỷ render khi gỡ; không có IntersectionObserver thì chỉ hiện khung); `thumbnailScale`; lựa chọn Đề mục / Hình thu nhỏ lưu `localStorage` `readfocus.tocView`.
+  - T44: `clampSidebarWidth` (260–720 px, chừa 45% cửa sổ), tay nắm `role="separator"` có `aria-valuenow`, lưu `readfocus.sidebarWidth`; ResizeObserver của v5 tự canh lại zoom khi đổi độ rộng. CSS `@media (max-width: 899px)` cho thanh bên nổi; App mặc định đóng thanh bên khi cửa sổ < 900 px.
+  - T45: nút Sao chép (`navigator.clipboard`) và Tìm (mở tab Tìm kiếm với tối đa 80 ký tự đầu) trên thanh chọn chữ; `useAnnotationUi` xoá thanh nổi khi `ready` = false và đặt lại vị trí khi cuộn (ẩn khi vùng chọn ra khỏi màn hình). Sửa 8 chỗ `var(--text)` (biến không tồn tại) thành `var(--fg)`.
 - [x] v5 (T37–T41, nhánh `feat/v5-reader-polish`) — 852 test (thêm `links`, `recent`, `pdfjs-assets`, `tests/app/viewer-reader`, mở rộng `pagination`, `theme`); typecheck, lint, test, build, package pass.
   - T37: `vite-plugins/pdfjs-assets.ts` chép `cmaps/`, `standard_fonts/`, `wasm/` (bỏ quickjs), `iccs/` vào `dist/pdfjs/` (~4 MB); `openPdfData` truyền `cMapUrl`/`standardFontDataUrl`/`wasmUrl`/`iccUrl`. Đã thử bằng Chrome for Testing nạp `dist/`: PDF font CID (UniJIS-UCS2-H, không nhúng) trích đúng "日本語"; bỏ thư mục cmaps thì ra "\u0000…" (lỗi cũ). `PdfPage` tự báo lỗi tại trang (Thử lại) thay cho `onRenderError` đóng cả tài liệu; `canvasPixelRatio` giới hạn 16M điểm ảnh. Mật khẩu: `openPdfData(data, password)`, lý do `password`/`wrong-password`, form trong màn hình lỗi.
   - T38: `ZoomMode` (`page-width`/`page-fit`/`custom`, lưu `localStorage` `readfocus.zoomMode`), `ResizeObserver` trên vùng đọc tính lại zoom (sửa lỗi trang tràn dưới thanh bên khi mở file: trước đây đo bề rộng lúc chưa có thanh bên), neo vị trí trong trang khi đổi zoom (`captureAnchor`), Ctrl + cuộn/chụm (`wheelZoom`), Ctrl + = − 0, menu zoom. `JumpHistory` (`recordJump`/`goBack`/`goForward`): `jumpToPage` dùng cho mục lục, kết quả tìm, trích dẫn, ghi chú, liên kết, ô số trang, thông báo đồng bộ, số trang trong tóm tắt; ←/→, Home/End không ghi lịch sử.
@@ -88,6 +93,10 @@ Thư mục làm việc chuẩn là `C:\dev\readfocus\readfocus`. Không làm vi�
 - **Cảnh báo khi test tự động**: pdf.js v6 dùng `requestAnimationFrame` để render, nên khi cửa sổ Chrome test bị ẩn/che, render treo ở `renderTask.promise` và text layer rỗng. Đây là hành vi của pdf.js (tab ẩn cũng bị throttle), không phải lỗi app; khi test bằng công cụ browser phải thay tạm `window.requestAnimationFrame` bằng `setTimeout` trong trang. Sự kiện `scroll` thật cũng có thể không phát khi tab không hiển thị — khi đó phải `dispatchEvent(new Event('scroll'))`.
 
 ## Quyết định đã đưa ra (và lý do)
+- v6: hình thu nhỏ nằm trong tab Mục lục (nút chuyển Đề mục / Hình thu nhỏ) thay vì thêm tab thứ 9, vì hàng tab đã chật.
+- v6: kết quả tìm từ khoá xếp theo thứ tự trong tài liệu (vẫn lấy 50 đoạn khớp nhất) để Enter đi lần lượt như Ctrl+F; tìm theo ý nghĩa giữ thứ tự theo độ liên quan.
+- v6: Ctrl + F chỉ được chặn khi đã mở tài liệu; ở màn hình bắt đầu, tìm của trình duyệt chạy như thường.
+- v6: snapshot `viewer-behavior` cập nhật có chủ đích (chỉ chữ hiển thị: nút Đề mục/Hình thu nhỏ, dòng phím tắt Ctrl + F, vị trí kết quả tìm).
 - v5: gom T37–T41 vào một nhánh/PR vì cùng sửa `useDocument`, `Toolbar`, `App` (tách nhánh sẽ xung đột liên tục). Commit code là một commit lớn để mọi commit đều build được.
 - v5: snapshot `viewer-behavior` cập nhật có chủ đích — chỉ phần chữ hiển thị đổi (thanh công cụ mới, khối Màu trang PDF, phím tắt mới); phần request ra mạng và dữ liệu ghi vào storage không đổi.
 - v5: nhãn "Tổng trang" hiển thị là "/ N", còn câu đầy đủ "Trang x / N" nằm trong `.visually-hidden` cho trình đọc màn hình (và test cũ vẫn dùng được).
@@ -210,6 +219,11 @@ Thư mục làm việc chuẩn là `C:\dev\readfocus\readfocus`. Không làm vi�
 - **Thẻ điền chỗ trống ưu tiên thuật ngữ của tóm tắt (sửa theo review PR #11)**: tiếng Việt viết từng âm tiết nên "từ dài nhất" thường vô nghĩa hoặc không có. `clozeFromSentence(câu, thuật ngữ)` che thuật ngữ dài nhất của chính `record.terms` xuất hiện nguyên cụm trong câu (NFC, không phân biệt hoa thường, ranh giới từ, chỉ lần đầu); không khớp thì văn bản tiếng Việt (`looksVietnamese`) bị bỏ qua, văn bản khác che từ dài nhất nhưng chỉ ở vị trí nguyên vẹn, không thay chuỗi con. Hệ quả: tóm tắt tiếng Việt cho ít thẻ điền chỗ trống hơn trước nhưng thẻ nào có cũng có nghĩa.
 
 ## Cần người dùng thử thủ công / trả lời
+- v6 (load unpacked bản build của nhánh `feat/v6-reader-tools`):
+  - Ctrl + F (và ⌘ + F trên Mac) khi đang đọc: mở tab Tìm kiếm, con trỏ trong ô, từ khoá cũ được chọn sẵn; gõ rồi Enter nhiều lần đi lần lượt qua các trang, Shift + Enter đi lùi, "x / n" đúng; đổi sang tab khác rồi quay lại vẫn còn từ khoá.
+  - Bôi đen chữ → thanh nổi có Sao chép (dán thử ra chỗ khác) và kính lúp (mở tìm với đoạn đó). Cuộn trang khi đang bôi đen: thanh nổi đi theo; đóng tài liệu: thanh nổi biến mất.
+  - Mục lục → Hình thu nhỏ trên một PDF dài (200+ trang): cuộn danh sách mượt, ảnh hiện dần, trang đang đọc có viền, trang có ghi chú có số; bấm ảnh nhảy trang và Quay lại được. Thử với Màu trang Nền tối/Giấy vàng.
+  - Kéo mép trái thanh bên (rộng/hẹp), tải lại viewer xem còn nhớ; bấm đúp về mặc định; Tab tới tay nắm rồi ←/→. Thu cửa sổ dưới 900 px: thanh bên nổi đè lên trang, mặc định đóng, T để mở.
 - v5 (sau khi load unpacked bản build của nhánh `feat/v5-reader-polish`):
   - Mở một PDF tiếng Trung/Nhật/Hàn hoặc PDF xuất từ LaTeX/Word dùng font không nhúng; mở một bản scan JBIG2/JPEG 2000 (nhiều sách scan từ thư viện số dùng JBIG2): chữ và ảnh phải hiện đúng, tìm kiếm ra đúng chữ.
   - Mở file lần đầu: trang vừa khung, không tràn dưới thanh bên; ẩn/hiện thanh bên (T) và đổi cỡ cửa sổ: trang tự canh lại. Menu zoom: Vừa trang, 200%; Ctrl + cuộn chuột, chụm hai ngón trên touchpad; Ctrl + = − 0. Zoom giữa chừng một trang: vẫn ở đúng đoạn đang đọc.

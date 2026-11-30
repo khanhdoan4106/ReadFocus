@@ -33,19 +33,39 @@ export function useAnnotationUi({ api, pages, getCurrentPage, ready, showToast }
 
   // Thanh nổi theo vùng chọn: cập nhật sau khi thả chuột hoặc dùng phím chọn chữ.
   useEffect(() => {
-    if (!ready) return;
+    // Đóng tài liệu: thanh nổi của vùng chọn cũ không được ở lại trên màn hình.
+    if (!ready) {
+      setBar(null);
+      return;
+    }
     const refresh = () => setBar(readPageSelection());
     const later = () => setTimeout(refresh, 0);
     const clearIfCollapsed = () => {
       if (window.getSelection()?.isCollapsed) setBar(null);
     };
+    // Cuộn trang: thanh nổi đi theo vùng chọn (hoặc ẩn khi vùng chọn ra khỏi trang).
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() =>
+        setBar((current) => {
+          if (!current) return null;
+          const next = readPageSelection();
+          // Vùng chọn đã cuộn ra khỏi màn hình thì ẩn thanh nổi, không ghim nó ở mép.
+          return next && next.anchor.y > 0 && next.anchor.y < window.innerHeight ? next : null;
+        }),
+      );
+    };
     document.addEventListener('mouseup', later);
     document.addEventListener('keyup', later);
     document.addEventListener('selectionchange', clearIfCollapsed);
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => {
+      cancelAnimationFrame(frame);
       document.removeEventListener('mouseup', later);
       document.removeEventListener('keyup', later);
       document.removeEventListener('selectionchange', clearIfCollapsed);
+      document.removeEventListener('scroll', onScroll, { capture: true });
     };
   }, [ready]);
 

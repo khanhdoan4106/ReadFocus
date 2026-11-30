@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ANNOTATION_COLORS, type Annotation, type AnnotationColor } from '../core/annotate/types';
 import { t } from '../i18n';
+import { IconCopy, IconSearch } from './icons';
 import { Dialog } from './Dialog';
 import type { AnnotationUi } from './hooks/useAnnotationUi';
 import type { AnnotationsApi } from './hooks/useAnnotations';
@@ -40,11 +41,18 @@ function ColorChoices({
   );
 }
 
-/** Thanh nổi cạnh vùng chữ vừa bôi đen: 4 màu và "Thêm ghi chú". */
-function SelectionBar({ ui }: { ui: AnnotationUi }) {
+type SelectionActions = {
+  /** Mở tab Tìm kiếm với đoạn chữ đang chọn. */
+  onSearchText: (text: string) => void;
+  showToast: (message: string) => void;
+};
+
+/** Thanh nổi cạnh vùng chữ vừa bôi đen: 4 màu, "Thêm ghi chú", sao chép và tìm trong tài liệu. */
+function SelectionBar({ ui, onSearchText, showToast }: { ui: AnnotationUi } & SelectionActions) {
   const bar = ui.bar;
   if (bar === null) return null;
-  const pos = clampToViewport(bar.anchor.x, bar.anchor.y + 8, 260, 44);
+  const pos = clampToViewport(bar.anchor.x, bar.anchor.y + 8, 340, 44);
+  const text = bar.text.replace(/\s+/g, ' ').trim();
   return (
     <div class="annot-bar" role="toolbar" aria-label={t.annotBarLabel} style={pos}>
       <ColorChoices
@@ -59,6 +67,36 @@ function SelectionBar({ ui }: { ui: AnnotationUi }) {
         onClick={() => ui.highlightSelection(ui.color, true)}
       >
         {t.annotAddNote}
+      </button>
+      <span class="annot-bar__divider" aria-hidden="true" />
+      <button
+        type="button"
+        class="annot-bar__icon"
+        aria-label={t.selectionCopy}
+        title={t.selectionCopy}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          void navigator.clipboard
+            ?.writeText(text)
+            .then(() => showToast(t.selectionCopied))
+            .catch(() => {});
+        }}
+      >
+        <IconCopy />
+      </button>
+      <button
+        type="button"
+        class="annot-bar__icon"
+        aria-label={t.selectionSearch}
+        title={t.selectionSearch}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          // Từ khoá quá dài thì chỉ lấy đầu đoạn: tìm theo đoạn văn, không cần cả câu dài.
+          onSearchText(text.slice(0, 80));
+          window.getSelection()?.removeAllRanges();
+        }}
+      >
+        <IconSearch />
       </button>
     </div>
   );
@@ -177,11 +215,16 @@ function Popover({
   );
 }
 
-export function AnnotationOverlays({ ui, api }: { ui: AnnotationUi; api: AnnotationsApi }) {
+export function AnnotationOverlays({
+  ui,
+  api,
+  onSearchText,
+  showToast,
+}: { ui: AnnotationUi; api: AnnotationsApi } & SelectionActions) {
   const open = ui.popover ? api.items.find((item) => item.id === ui.popover?.id) : undefined;
   return (
     <>
-      <SelectionBar ui={ui} />
+      <SelectionBar ui={ui} onSearchText={onSearchText} showToast={showToast} />
       {open && <Popover key={open.id} annotation={open} ui={ui} api={api} />}
       {ui.deleting !== null && (
         <Dialog titleId="annot-delete-title" onClose={ui.cancelDelete}>

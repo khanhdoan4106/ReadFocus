@@ -108,3 +108,44 @@ export const IconGlobe = () => (
     <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
   </Icon>
 );
+
+export const IconChevronUp = () => (
+  <Icon>
+    <path d="M6 15l6-6 6 6" />
+  </Icon>
+);
+
+export const IconChevronDown = () => (
+  <Icon>
+    <path d="M6 9l6 6 6-6" />
+  </Icon>
+);
+
+export const IconCopy = () => (
+  <Icon>
+    <rect x="8" y="8" width="12" height="12" rx="2" />
+    <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+  </Icon>
+);
+
+export const IconSearch = () => (
+  <Icon>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="M16 16l4.5 4.5" />
+  </Icon>
+);
+
+export const IconList = () => (
+  <Icon>
+    <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+  </Icon>
+);
+
+export const IconGrid = () => (
+  <Icon>
+    <rect x="4" y="4" width="6.5" height="7" rx="1" />
+    <rect x="13.5" y="4" width="6.5" height="7" rx="1" />
+    <rect x="4" y="13" width="6.5" height="7" rx="1" />
+    <rect x="13.5" y="13" width="6.5" height="7" rx="1" />
+  </Icon>
+);
