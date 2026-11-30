@@ -6,7 +6,9 @@ Extension Chrome giúp đọc PDF dễ chịu hơn: tự lập mục lục, tìm
 
 ## Tính năng
 
-- **Đọc PDF ngay trong extension**: chọn file, kéo thả hoặc mở PDF từ web. Cuộn liên tục, zoom, nhảy trang; chỉ render những trang đang nhìn thấy nên tài liệu dài vẫn mượt.
+- **Đọc PDF ngay trong extension**: chọn file, kéo thả hoặc mở PDF từ web. Cuộn liên tục, chỉ render những trang đang nhìn thấy nên tài liệu dài vẫn mượt. Zoom vừa chiều rộng, vừa trang hoặc theo mức tuỳ chọn (Ctrl + cuộn chuột, chụm hai ngón, Ctrl + = − 0) và tự canh lại khi ẩn/hiện thanh bên; giữ đúng chỗ đang đọc khi zoom. Liên kết trong PDF bấm được; nhảy trang bằng mục lục, tìm kiếm hay liên kết đều **Quay lại** được (Alt + ←). Mở được PDF có mật khẩu; font CJK, font chuẩn không nhúng và ảnh JPEG 2000/JBIG2 trong bản scan hiển thị đúng.
+- **Đọc gần đây**: màn hình bắt đầu liệt kê tài liệu đã mở kèm trang đang đọc dở; bấm để mở lại ngay (file chọn bằng nút Mở PDF hoặc kéo thả, và PDF từ web).
+- **Màu trang**: giữ nguyên, giấy vàng hoặc nền tối để đọc đêm (chỉ đổi cách hiển thị).
 - **Mục lục tự động**: lấy bookmark của PDF trước, sau đó đoán tiêu đề theo cỡ chữ và từ khoá, gom slide cùng chủ đề, cuối cùng chia mỗi 10 trang. Bấm một mục để nhảy tới.
 - **Tìm kiếm**: tìm theo đoạn, có tuỳ chọn bỏ dấu tiếng Việt (“chuong” khớp “chương”), hiện snippet và tô vàng kết quả trên trang.
 - **Ước tính thời gian đọc**: thời gian còn lại của mục đang đọc và của cả tài liệu; tốc độ đọc tự điều chỉnh theo nhịp đọc thực tế, có thể chỉnh tay trong Cài đặt.
@@ -96,7 +98,6 @@ Quy trình nhánh, commit và PR: [`docs/WORKFLOW.md`](docs/WORKFLOW.md). Danh s
 
 - OCR chạy theo khoảng trang bạn chọn (tối đa 100 trang mỗi lần) và chỉ có tiếng Việt, tiếng Anh. Chữ nhận dạng có thể sai với trang mờ hoặc chữ nhỏ.
 - Chỉ lập chỉ mục tối đa 100 trang mỗi lần. Tài liệu dài hơn vẫn xem bình thường; viewer sẽ hỏi khoảng trang cần lập chỉ mục.
-- PDF có mật khẩu chưa mở được.
 - PDF trên web khác origin có thể bị CORS chặn; khi đó hãy tải file về máy rồi mở bằng nút **Mở PDF**.
 - Tóm tắt AI chỉ chạy tối đa 100 trang mỗi lần “Tóm tắt toàn bộ”; chất lượng và chi phí phụ thuộc vào nhà cung cấp bạn chọn. PDF scan không tóm tắt được vì không có văn bản.
 - Tìm theo ý nghĩa và hỏi đáp cần key của nhà cung cấp có API embeddings (OpenAI, Gemini, hoặc OpenAI-compatible như Ollama); Anthropic không có embeddings nên không dùng được tìm theo ý nghĩa (hỏi đáp vẫn dùng được, tìm đoạn liên quan theo từ khoá).

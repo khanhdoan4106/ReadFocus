@@ -122,8 +122,13 @@ export function FocusPanel({
 
         <div class="focus-timer" aria-live="polite">
           <div class="focus-timer__row">
-            <span class="focus-timer__mode">{modeLabel(timer.mode)}</span>
-            <span class="focus-timer__value">{formatTimer(remainingMs)}</span>
+            {/* Chưa chạy: xem trước độ dài phiên tập trung thay vì "Đọc chương 00:00". */}
+            <span class="focus-timer__mode">
+              {timer.status === 'idle' ? t.timerModeFocus : modeLabel(timer.mode)}
+            </span>
+            <span class="focus-timer__value">
+              {formatTimer(timer.status === 'idle' ? focusMinutes * 60_000 : remainingMs)}
+            </span>
           </div>
           {timer.durationMs > 0 && (
             <progress

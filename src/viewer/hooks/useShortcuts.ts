@@ -20,6 +20,16 @@ type Input = {
   onHighlight: () => void;
   /** Phím N: ghi chú cho trang đang đọc. */
   onPageNote: () => void;
+  /** Alt+← / Alt+→: quay lại hoặc tiến tới sau khi nhảy trang. */
+  onBack: () => void;
+  onForward: () => void;
+  /** Ctrl + = / − / 0: zoom tài liệu (thay cho zoom cả trang của trình duyệt). */
+  onZoom: (direction: 1 | -1) => void;
+  onFitWidth: () => void;
+  /** Phím ?: bảng phím tắt. */
+  onShowShortcuts: () => void;
+  /** Cuộn vùng đọc một màn hình (PageUp/PageDown khi focus không nằm trong vùng đọc). */
+  scrollerRef: RefObject<HTMLElement | null>;
 };
 
 /**
@@ -39,6 +49,12 @@ export function useShortcuts({
   onToggleSidebar,
   onHighlight,
   onPageNote,
+  onBack,
+  onForward,
+  onZoom,
+  onFitWidth,
+  onShowShortcuts,
+  scrollerRef,
 }: Input) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -55,6 +71,31 @@ export function useShortcuts({
       }
       // Hộp thoại đang mở: phím tắt của viewer không được chạy phía sau nó.
       if (document.querySelector('[aria-modal="true"]')) return;
+
+      // Ctrl/⌘ + = − 0: zoom tài liệu như trình xem PDF của Chrome.
+      if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+        if (event.key === '=' || event.key === '+') {
+          event.preventDefault();
+          onZoom(1);
+        } else if (event.key === '-' || event.key === '_') {
+          event.preventDefault();
+          onZoom(-1);
+        } else if (event.key === '0') {
+          event.preventDefault();
+          onFitWidth();
+        }
+        return;
+      }
+      if (event.altKey && !event.ctrlKey && !event.metaKey) {
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          onBack();
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          onForward();
+        }
+        return;
+      }
       if (event.altKey || event.ctrlKey || event.metaKey) return;
 
       if (focusMode) {
@@ -69,6 +110,12 @@ export function useShortcuts({
           moveBand(delta);
           return;
         }
+      }
+
+      if (event.key === '?') {
+        event.preventDefault();
+        onShowShortcuts();
+        return;
       }
 
       if (event.key === '/') {
@@ -98,6 +145,19 @@ export function useShortcuts({
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
         goToPage(pageNumberRef.current - 1);
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        goToPage(1);
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        goToPage(docRef.current.numPages);
+      } else if (event.key === 'PageDown' || event.key === 'PageUp') {
+        const scroller = scrollerRef.current;
+        // Focus đang trong vùng đọc thì để trình duyệt tự cuộn.
+        if (!scroller || (target && scroller.contains(target))) return;
+        event.preventDefault();
+        const step = scroller.clientHeight * 0.9;
+        scroller.scrollBy({ top: event.key === 'PageDown' ? step : -step });
       }
     };
 
@@ -111,6 +171,12 @@ export function useShortcuts({
     onHighlight,
     onOpenSearch,
     onPageNote,
+    onBack,
+    onForward,
+    onZoom,
+    onFitWidth,
+    onShowShortcuts,
+    scrollerRef,
     onToggleSidebar,
     pageNumberRef,
     ready,

@@ -427,3 +427,13 @@ Task nhóm N:
 ### Tự rà soát v4
 
 12 mục cũ, cộng: 13 — nội dung người dùng không bao giờ bị xóa mà không xác nhận; 14 — dữ liệu đồng bộ chỉ có đúng các trường đã cho phép (nhóm N); 15 — neo vị trí đúng qua zoom, lập chỉ mục lại và OCR (nhóm M).
+
+## v5 — Hoàn thiện trải nghiệm đọc (nhánh `feat/v5-reader-polish`)
+
+Mục tiêu: sửa các lỗi hiển thị trên PDF thật và đưa thao tác đọc cơ bản lên ngang các trình xem PDF phổ biến (Chrome PDF viewer, Acrobat, Zotero, Readwise Reader). Luật như cũ: không thêm quyền, không gọi mạng mới, không thêm dependency; logic thuần trong `src/core/` có test.
+
+- [x] **T37** Sửa hiển thị: chép `cmaps/`, `standard_fonts/`, `wasm/`, `iccs/` của `pdfjs-dist` vào `dist/pdfjs/` (plugin `vite-plugins/pdfjs-assets.ts`, bỏ quickjs) và truyền đường dẫn cho `getDocument`; trang vẽ lỗi chỉ báo lỗi tại trang đó (có Thử lại); giới hạn canvas 16M điểm ảnh; zoom ban đầu tính sau khi có thanh bên; mở PDF có mật khẩu.
+- [x] **T38** Zoom và điều hướng: chế độ vừa chiều rộng / vừa trang / cố định (lưu `localStorage`), tự canh lại khi khung đọc đổi cỡ, menu zoom, Ctrl + cuộn / chụm, Ctrl + = − 0; giữ vị trí trong trang khi zoom; lịch sử nhảy trang (nút Quay lại, Alt + ←/→); Home/End/PageUp/PageDown; phím `?` mở bảng phím tắt.
+- [x] **T39** Liên kết trong PDF: chú thích Link thành vùng bấm được; http/https/mailto mở tab mới, liên kết nội bộ nhảy trang (có ghi lịch sử); bỏ scheme không an toàn (`src/core/links.ts`).
+- [x] **T40** Đọc gần đây: màn hình bắt đầu liệt kê tài liệu đã mở (tiến độ, thời điểm), mở lại bằng handle của File System Access API hoặc địa chỉ web; bỏ khỏi danh sách không xoá dữ liệu; nút Đóng tài liệu (`src/core/recent.ts`, trường tuỳ chọn `source`/`hidden` của store `documents`, không đổi version DB).
+- [x] **T41** Giao diện: thanh công cụ dạng icon có nhãn (aria-label + title kèm phím tắt), ẩn điều khiển tài liệu khi chưa mở file, thanh tiến độ đọc, nút chế độ tập trung; màu trang PDF (giữ nguyên / giấy vàng / nền tối); thẻ Pomodoro không còn hiện "Đọc chương 00:00" khi chưa chạy.

@@ -141,7 +141,7 @@ export async function extractRange(
   return pages;
 }
 
-async function resolveDestination(
+export async function resolveDestination(
   doc: PDFDocumentProxy,
   destination: string | unknown[] | null,
 ): Promise<number | null> {

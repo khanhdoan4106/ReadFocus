@@ -91,3 +91,29 @@ export function ConsentDialog({
     </Dialog>
   );
 }
+
+/** Bảng phím tắt mở bằng phím `?` hoặc nút trên thanh công cụ. */
+export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog titleId="shortcuts-title" onClose={onClose}>
+      <h2 class="consent-dialog__title" id="shortcuts-title">
+        {t.shortcutsHelpTitle}
+      </h2>
+      <dl class="settings-shortcuts shortcuts-dialog__list">
+        {t.shortcuts.map((shortcut) => (
+          <div class="settings-shortcuts__row" key={shortcut.keys}>
+            <dt>
+              <kbd>{shortcut.keys}</kbd>
+            </dt>
+            <dd>{shortcut.label}</dd>
+          </div>
+        ))}
+      </dl>
+      <div class="consent-dialog__actions">
+        <button type="button" class="settings-button settings-button--primary" onClick={onClose}>
+          {t.close}
+        </button>
+      </div>
+    </Dialog>
+  );
+}

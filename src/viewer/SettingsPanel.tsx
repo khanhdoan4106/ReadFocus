@@ -4,7 +4,7 @@ import { EMBED_DEFAULT_MODELS } from '../core/embed/models';
 import type { AiSettings, EmbedSourceChoice, SummaryLanguage } from '../core/llm/settings';
 import { PROVIDERS } from '../core/llm/settings';
 import type { ProviderId } from '../core/llm/types';
-import type { ThemePreference } from '../core/theme';
+import type { PageTheme, ThemePreference } from '../core/theme';
 import { t, type LanguagePreference } from '../i18n';
 import { Dialog } from './Dialog';
 import type { LocalModelApi } from './hooks/useLocalModel';
@@ -37,6 +37,8 @@ export type SettingsPanelProps = {
   onChangeLanguage: (value: LanguagePreference) => void;
   theme: ThemePreference;
   onChangeTheme: (value: ThemePreference) => void;
+  pageTheme: PageTheme;
+  onChangePageTheme: (value: PageTheme) => void;
   ai: AiPanelProps;
   wordsPerMinute: number;
   onChangeWordsPerMinute: (value: number) => void;
@@ -72,6 +74,14 @@ function themeOptions(): ReadonlyArray<{ value: ThemePreference; label: string }
     { value: 'system', label: t.themeSystem },
     { value: 'light', label: t.themeLight },
     { value: 'dark', label: t.themeDark },
+  ];
+}
+
+function pageThemeOptions(): ReadonlyArray<{ value: PageTheme; label: string }> {
+  return [
+    { value: 'normal', label: t.pageThemeNormal },
+    { value: 'sepia', label: t.pageThemeSepia },
+    { value: 'dark', label: t.pageThemeDark },
   ];
 }
 
@@ -165,6 +175,8 @@ export function SettingsPanel({
   onChangeLanguage,
   theme,
   onChangeTheme,
+  pageTheme,
+  onChangePageTheme,
   ai,
   wordsPerMinute,
   onChangeWordsPerMinute,
@@ -217,6 +229,24 @@ export function SettingsPanel({
             </label>
           ))}
         </div>
+        <h4 class="settings-card__subtitle" id="readfocus-page-theme">
+          {t.pageThemeTitle}
+        </h4>
+        <div class="settings-options" role="radiogroup" aria-labelledby="readfocus-page-theme">
+          {pageThemeOptions().map((option) => (
+            <label class="settings-radio" key={option.value}>
+              <input
+                type="radio"
+                name="readfocus-page-theme"
+                value={option.value}
+                checked={pageTheme === option.value}
+                onChange={() => onChangePageTheme(option.value)}
+              />
+              <span>{option.label}</span>
+            </label>
+          ))}
+        </div>
+        <p class="settings-card__hint">{t.pageThemeHint}</p>
       </section>
 
       <section class="settings-card">

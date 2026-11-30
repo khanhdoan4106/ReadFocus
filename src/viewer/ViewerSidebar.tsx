@@ -141,6 +141,8 @@ export function ViewerSidebar({
         onChangeLanguage: settings.onChangeLanguage,
         theme: settings.theme,
         onChangeTheme: settings.onChangeTheme,
+        pageTheme: settings.pageTheme,
+        onChangePageTheme: settings.onChangePageTheme,
         ai: { ...ai.panel, localModel },
         wordsPerMinute: wordsPerMinute,
         onChangeWordsPerMinute: settings.onChangeWordsPerMinute,

@@ -21,7 +21,12 @@ import { useRunScope } from './hooks/useRunScope';
 import { useSettings } from './hooks/useSettings';
 import { useSummaries } from './hooks/useSummaries';
 import { useShortcuts } from './hooks/useShortcuts';
-import { ConsentDialog, FocusOverlay, Toast } from './Overlays';
+import { ConsentDialog, FocusOverlay, ShortcutsDialog, Toast } from './Overlays';
+import { HomeScreen } from './HomeScreen';
+import { fileFromHandle, handleFromDrop } from './file-access';
+import { resolveDestination } from './extract';
+import type { RecentItem } from '../core/recent';
+import type { DocumentSource } from '../storage/db';
 import { NoticeBar } from './NoticeBar';
 import { Toolbar } from './Toolbar';
 import { AnnotationOverlays } from './AnnotationOverlays';
@@ -45,6 +50,17 @@ const NO_LIFECYCLE: DocumentLifecycle = {
   resetStats: () => {},
 };
 
+/** Bộ lọc SVG cho màu trang "Giấy vàng": nhân từng kênh màu, trắng → #f7edd1. */
+function PageFilters() {
+  return (
+    <svg class="page-filters" aria-hidden="true" focusable="false" width="0" height="0">
+      <filter id="readfocus-paper" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="0.97 0 0 0 0  0 0.93 0 0 0  0 0 0.82 0 0  0 0 0 1 0" />
+      </filter>
+    </svg>
+  );
+}
+
 export function App() {
   const lifecycle = useRef<DocumentLifecycle>(NO_LIFECYCLE);
   const [toast, setToast] = useState<string | null>(null);
@@ -58,6 +74,9 @@ export function App() {
     pageDraft,
     setPageDraft,
     scale,
+    zoomMode,
+    setZoomMode,
+    customZoom,
     pageSizes,
     highlight,
     inputRef,
@@ -65,11 +84,18 @@ export function App() {
     docRef,
     pageNumberRef,
     goToPage,
+    jumpToPage,
+    navigateBack,
+    navigateForward,
+    backPage,
+    unlockWithPassword,
+    openPicker,
+    openFromUrl,
+    closeDocument,
     handleFile,
     handleSearchResult,
     handleCitation,
     handleMeasured,
-    handleRenderError,
     handleCurrentPageChange,
     handleZoom,
     handleFitWidth,
@@ -82,6 +108,8 @@ export function App() {
   } = useDocument({ lifecycle, showToast: setToast });
   const [isDragging, setIsDragging] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [password, setPassword] = useState('');
   const settings = useSettings({ showToast: setToast });
   const readingWordsPerMinute = settings.wordsPerMinute;
   const setSpeed = settings.setSpeed;
@@ -125,7 +153,7 @@ export function App() {
     currentSection,
     extractedPages,
     analysis,
-    onSelectPage: goToPage,
+    onSelectPage: jumpToPage,
   });
 
   /** Dừng mọi lượt tóm tắt và xoá trạng thái của chúng (mở file khác, đóng, xoá dữ liệu). */
@@ -201,7 +229,7 @@ export function App() {
     totalPages,
     ready: status === 'ready',
     openedProgress,
-    goToPage,
+    goToPage: jumpToPage,
   });
   const annotations = useAnnotations({ docId, pages: extractedPages });
   const [flashId, setFlashId] = useState<string | null>(null);
@@ -224,11 +252,43 @@ export function App() {
   }, [annotations.items, annotations.statuses]);
   const handleJumpNote = useCallback(
     (annotation: Annotation) => {
-      goToPage(annotation.page);
+      jumpToPage(annotation.page);
       setFlashId(annotation.id);
       setTimeout(() => setFlashId((current) => (current === annotation.id ? null : current)), 1800);
     },
-    [goToPage],
+    [jumpToPage],
+  );
+  const handleFollowLink = useCallback(
+    async (dest: string | unknown[]) => {
+      const current = docRef.current;
+      if (!current) return;
+      const page = await resolveDestination(current, dest);
+      if (page !== null) jumpToPage(page);
+    },
+    [jumpToPage],
+  );
+  const handleOpenRecent = useCallback(
+    async (item: RecentItem, source: DocumentSource | null) => {
+      if (source?.kind === 'url') {
+        await openFromUrl(source.url);
+        return;
+      }
+      if (source?.kind === 'file') {
+        const reopened = await fileFromHandle(source.handle);
+        if (reopened.ok) {
+          await handleFile(reopened.file, { source });
+          return;
+        }
+        if (reopened.reason === 'denied') {
+          setToast(t.recentPermissionDenied);
+          return;
+        }
+      }
+      // Không có cách mở lại (file mở bằng <input> hoặc đã bị chuyển chỗ): cho chọn lại file.
+      setToast(t.recentNeedsFile(item.name));
+      await openPicker();
+    },
+    [openFromUrl, handleFile, openPicker],
   );
   const reflowByPage = useMemo(() => {
     const map = new Map<number, Array<{ id: string; start: number; end: number }>>();
@@ -276,6 +336,12 @@ export function App() {
     onToggleSidebar: handleToggleSidebar,
     onHighlight: () => annotationUi.highlightSelection(annotationUi.color, false),
     onPageNote: annotationUi.addPageNote,
+    onBack: navigateBack,
+    onForward: navigateForward,
+    onZoom: handleZoom,
+    onFitWidth: handleFitWidth,
+    onShowShortcuts: () => setShortcutsOpen(true),
+    scrollerRef: contentRef,
   });
 
   return (
@@ -293,7 +359,13 @@ export function App() {
         event.preventDefault();
         setIsDragging(false);
         const file = event.dataTransfer?.files[0];
-        if (file) void handleFile(file);
+        // Handle phải lấy ngay trong sự kiện drop; có handle thì mở lại được từ "Đọc gần đây".
+        const handle = handleFromDrop(event);
+        if (file) {
+          void handle.then((found) =>
+            handleFile(file, found ? { source: { kind: 'file', handle: found } } : {}),
+          );
+        }
       }}
     >
       <Toolbar
@@ -306,19 +378,28 @@ export function App() {
         pageDraft={pageDraft}
         totalPages={totalPages}
         scale={scale}
+        zoomMode={zoomMode}
         sidebarOpen={sidebarOpen}
         areaMode={annotationUi.areaMode}
+        focusMode={focusMode}
+        backPage={backPage}
         inputRef={inputRef}
         onOpenFile={(file) => void handleFile(file)}
+        onChooseFile={() => void openPicker()}
+        onClose={() => void closeDocument()}
         onPrevious={() => goToPage(pageNumberRef.current - 1)}
         onNext={() => goToPage(pageNumberRef.current + 1)}
+        onBack={navigateBack}
         onChangePageDraft={setPageDraft}
         onCommitPageDraft={commitPageDraft}
         onZoom={handleZoom}
-        onFitWidth={handleFitWidth}
+        onZoomMode={setZoomMode}
+        onZoomTo={(value) => customZoom(value)}
         onToggleTimer={toggleTimer}
         onToggleSidebar={handleToggleSidebar}
         onToggleAreaMode={annotationUi.toggleAreaMode}
+        onToggleFocusMode={toggleFocusMode}
+        onShowShortcuts={() => setShortcutsOpen(true)}
       />
 
       <SyncNoticeBar sync={progressSync} />
@@ -335,15 +416,11 @@ export function App() {
       <div class="workspace">
         <main class={`content${status === 'ready' ? ' content--document' : ''}`} ref={contentRef}>
           {status === 'empty' && (
-            <div class="empty">
-              <h1>{t.appName}</h1>
-              <p class="empty__title">{t.emptyTitle}</p>
-              <p class="empty__hint">{t.emptyHint}</p>
-              <button type="button" class="empty__action" onClick={() => inputRef.current?.click()}>
-                {t.chooseFile}
-              </button>
-              <p class="empty__drop">{t.dropHint}</p>
-            </div>
+            <HomeScreen
+              onChooseFile={() => void openPicker()}
+              onOpenRecent={(item, source) => void handleOpenRecent(item, source)}
+              showToast={setToast}
+            />
           )}
 
           {status === 'opening' && <p class="status">{t.loading}</p>}
@@ -352,7 +429,36 @@ export function App() {
             <div class="empty" role="alert">
               <h1>{t.errorTitle}</h1>
               <p class="empty__hint">{errorMessage(error)}</p>
-              <button type="button" class="empty__action" onClick={() => inputRef.current?.click()}>
+              {(error === 'password' || error === 'wrong-password') && (
+                <form
+                  class="password-form"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (password === '') return;
+                    unlockWithPassword(password);
+                    setPassword('');
+                  }}
+                >
+                  <label class="password-form__field">
+                    <span>{t.passwordLabel}</span>
+                    <input
+                      type="password"
+                      autocomplete="off"
+                      value={password}
+                      autoFocus
+                      onInput={(event) => setPassword(event.currentTarget.value)}
+                    />
+                  </label>
+                  <button type="submit" class="empty__action" disabled={password === ''}>
+                    {t.passwordSubmit}
+                  </button>
+                </form>
+              )}
+              <button
+                type="button"
+                class="empty__action empty__action--secondary"
+                onClick={() => void openPicker()}
+              >
                 {t.retry}
               </button>
             </div>
@@ -378,7 +484,7 @@ export function App() {
               scrollerRef={contentRef}
               onMeasured={handleMeasured}
               onCurrentPageChange={handleCurrentPageChange}
-              onRenderError={handleRenderError}
+              onFollowLink={(dest) => void handleFollowLink(dest)}
             />
           )}
         </main>
@@ -412,7 +518,7 @@ export function App() {
             ask={ask}
             onDeleteDocument={() => void handleDeleteDocument()}
             onDeleteAll={(includeNotes) => void handleDeleteAll(includeNotes)}
-            onSelectPage={goToPage}
+            onSelectPage={jumpToPage}
             onSelectCitation={handleCitation}
             onSelectResult={handleSearchResult}
           />
@@ -442,6 +548,10 @@ export function App() {
           onCancel={ai.cancelConsent}
         />
       )}
+
+      <PageFilters />
+
+      {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
 
       {isDragging && <div class="drop-overlay">{t.dropActive}</div>}
     </div>

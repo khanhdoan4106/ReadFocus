@@ -4,7 +4,14 @@ import { t } from '../i18n';
 import { MAX_FILE_BYTES } from './pdf';
 
 export type ErrorReason =
-  'not-pdf' | 'too-large' | 'password' | 'invalid' | 'unknown' | 'render' | 'fetch' | 'file-url';
+  | 'not-pdf'
+  | 'too-large'
+  | 'password'
+  | 'wrong-password'
+  | 'invalid'
+  | 'unknown'
+  | 'fetch'
+  | 'file-url';
 
 export function profileLabel(kind: DocKind): string {
   switch (kind) {
@@ -38,8 +45,9 @@ export function errorMessage(reason: ErrorReason): string {
       return t.errorTooLarge(Math.round(MAX_FILE_BYTES / (1024 * 1024)));
     case 'password':
       return t.errorPassword;
+    case 'wrong-password':
+      return t.errorWrongPassword;
     case 'invalid':
-    case 'render':
       return t.errorInvalid;
     case 'fetch':
       return t.errorFetch;

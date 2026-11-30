@@ -4,7 +4,21 @@
 
 ## [Unreleased]
 
+### Sửa
+- PDF dùng font CID (tiếng Trung/Nhật/Hàn, nhiều file xuất từ Word/LaTeX) trích ra chữ rác, font chuẩn không nhúng vẽ sai khoảng cách, ảnh JPEG 2000/JBIG2 trong bản scan hiện trắng: nay kèm sẵn cmaps, font chuẩn và bộ giải mã của pdf.js trong extension.
+- Mở tài liệu lần đầu, trang bị tràn xuống dưới thanh bên vì "vừa chiều rộng" tính trước khi thanh bên hiện.
+- Một trang vẽ lỗi làm đóng cả tài liệu; nay chỉ trang đó báo lỗi kèm nút Thử lại. Zoom lớn trên màn hình HiDPI không còn làm trang trắng.
+- Zoom nhảy về đầu trang; nay giữ đúng chỗ đang đọc. Đóng tài liệu ghi ngay trang đang đọc.
+- Thẻ Pomodoro hiện "Đọc chương 00:00" khi chưa chạy hẹn giờ.
+
 ### Thêm
+- Mở PDF có mật khẩu.
+- Liên kết trong PDF bấm được (liên kết web mở tab mới, liên kết nội bộ nhảy trang).
+- Zoom vừa chiều rộng, vừa trang hoặc mức cố định; menu zoom; Ctrl + cuộn chuột, chụm hai ngón, Ctrl + = − 0; tự canh lại khi ẩn/hiện thanh bên hay đổi cỡ cửa sổ.
+- Nút Quay lại và Alt + ←/→ sau khi nhảy trang (mục lục, tìm kiếm, liên kết, trích dẫn, ghi chú, gõ số trang); phím Home/End/PageUp/PageDown; phím `?` mở bảng phím tắt.
+- Màn hình bắt đầu có danh sách **Đọc gần đây** (tiến độ, thời điểm mở), mở lại bằng một cú bấm; nút Đóng tài liệu.
+- Thanh công cụ mới dạng icon, thanh tiến độ đọc, nút chế độ tập trung.
+- Màu trang PDF: giữ nguyên, giấy vàng, nền tối.
 - Giao diện tiếng Anh: Cài đặt → Ngôn ngữ (theo trình duyệt, Tiếng Việt, English), đổi ngay không cần tải lại; tên và mô tả extension, mục menu chuột phải theo ngôn ngữ trình duyệt (`_locales`). Ngôn ngữ đầu ra của AI thêm lựa chọn English và "Theo ngôn ngữ giao diện".
 - Khung dự án, quy trình làm việc và CI.
 - Tóm tắt bằng AI (tuỳ chọn, người dùng tự nhập key): OpenAI, Google Gemini, Anthropic và OpenAI-compatible (Ollama, LM Studio).

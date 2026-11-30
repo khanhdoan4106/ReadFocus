@@ -17,6 +17,8 @@ export type FakeOutline = { title: string; page: number };
 export type FakePdf = PDFDocumentProxy & { destroyed: boolean };
 
 export const pdfs = new Map<string, FakePdf>();
+/** PDF có mật khẩu: tên file → mật khẩu đúng. */
+export const pdfPasswords = new Map<string, string>();
 
 export function makePdf(pages: readonly string[], outline: readonly FakeOutline[] = []): FakePdf {
   const doc = {
@@ -73,10 +75,17 @@ export function pdfModule() {
       ok: true as const,
       data: new TextEncoder().encode(file.name).buffer as ArrayBuffer,
     }),
-    openPdfData: async (data: ArrayBuffer) => {
+    openPdfData: async (data: ArrayBuffer, password?: string) => {
       const name = new TextDecoder().decode(data);
       const doc = pdfs.get(name);
       if (!doc) return { ok: false as const, reason: 'invalid' as const };
+      const expected = pdfPasswords.get(name);
+      if (expected !== undefined && password !== expected) {
+        return {
+          ok: false as const,
+          reason: password === undefined ? ('password' as const) : ('wrong-password' as const),
+        };
+      }
       return {
         ok: true as const,
         data,
@@ -295,6 +304,7 @@ export function fakeOcrEngineModule() {
 
 export function resetMocks(): void {
   pdfs.clear();
+  pdfPasswords.clear();
   aiCalls.length = 0;
   ocrState.pending.length = 0;
   ocrState.created = 0;

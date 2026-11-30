@@ -6,7 +6,14 @@ import {
   wordsPerMinute as learnedWordsPerMinute,
   type ReadingSpeed,
 } from '../../core/reading-time';
-import { parseThemePreference, THEME_SETTING_KEY, type ThemePreference } from '../../core/theme';
+import {
+  PAGE_THEME_SETTING_KEY,
+  parsePageTheme,
+  parseThemePreference,
+  THEME_SETTING_KEY,
+  type PageTheme,
+  type ThemePreference,
+} from '../../core/theme';
 import {
   browserLanguage,
   LANGUAGE_SETTING_KEY,
@@ -31,6 +38,7 @@ export function useSettings({ showToast }: Input) {
   const [speed, setSpeed] = useState<ReadingSpeed>(emptyReadingSpeed);
   const [autoOpenPdf, setAutoOpenPdf] = useState(false);
   const [theme, setTheme] = useState<ThemePreference>('system');
+  const [pageTheme, setPageTheme] = useState<PageTheme>('normal');
   const [language, setLanguage] = useState<LanguagePreference>(readMirroredPreference);
   // Đổi ngôn ngữ thì render lại cả viewer để chữ đổi ngay.
   const [, setLocaleTick] = useState(0);
@@ -72,6 +80,22 @@ export function useSettings({ showToast }: Input) {
     setTheme(value);
     applyTheme(value);
     void saveSetting(THEME_SETTING_KEY, value);
+  }, []);
+
+  // Màu trang PDF: áp bằng thuộc tính trên thẻ html, CSS lọc màu canvas.
+  useEffect(() => {
+    void loadSetting<unknown>(PAGE_THEME_SETTING_KEY).then((value) => {
+      setPageTheme(parsePageTheme(value));
+    });
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.pageTheme = pageTheme;
+  }, [pageTheme]);
+
+  const handlePageTheme = useCallback((value: PageTheme) => {
+    setPageTheme(value);
+    void saveSetting(PAGE_THEME_SETTING_KEY, value);
   }, []);
 
   // Nạp ngôn ngữ giao diện đã chọn; "theo trình duyệt" thì tuỳ ngôn ngữ của trình duyệt.
@@ -150,6 +174,8 @@ export function useSettings({ showToast }: Input) {
 
   return {
     theme,
+    pageTheme,
+    onChangePageTheme: handlePageTheme,
     setSpeed,
     wordsPerMinute: readingWordsPerMinute,
     autoOpenPdf,
