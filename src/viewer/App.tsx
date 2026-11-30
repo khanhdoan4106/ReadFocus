@@ -54,6 +54,10 @@ const NO_LIFECYCLE: DocumentLifecycle = {
 /** Dưới độ rộng này thanh bên nổi đè lên trang (xem styles.css) thay vì bóp nhỏ trang. */
 const NARROW_WINDOW = 900;
 
+function isNarrowWindow(): boolean {
+  return typeof window !== 'undefined' && window.innerWidth < NARROW_WINDOW;
+}
+
 /** Bộ lọc SVG cho màu trang "Giấy vàng": nhân từng kênh màu, trắng → #f7edd1. */
 function PageFilters() {
   return (
@@ -112,9 +116,7 @@ export function App() {
   } = useDocument({ lifecycle, showToast: setToast });
   const [isDragging, setIsDragging] = useState(false);
   // Cửa sổ hẹp: thanh bên đè lên trang nên mặc định đóng.
-  const [sidebarOpen, setSidebarOpen] = useState(
-    () => typeof window === 'undefined' || window.innerWidth >= NARROW_WINDOW,
-  );
+  const [sidebarOpen, setSidebarOpen] = useState(() => !isNarrowWindow());
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [password, setPassword] = useState('');
   const settings = useSettings({ showToast: setToast });
@@ -260,6 +262,7 @@ export function App() {
   const handleJumpNote = useCallback(
     (annotation: Annotation) => {
       jumpToPage(annotation.page);
+      if (isNarrowWindow()) setSidebarOpen(false);
       setFlashId(annotation.id);
       setTimeout(() => setFlashId((current) => (current === annotation.id ? null : current)), 1800);
     },
@@ -329,12 +332,24 @@ export function App() {
     setSidebarOpen(true);
     setSearchRequest((value) => ({ id: value.id + 1, query }));
   }, []);
+  const needsPassword = status === 'error' && (error === 'password' || error === 'wrong-password');
   const noteCounts = useMemo(() => {
     const counts = new Map<number, number>();
     for (const item of annotations.items) counts.set(item.page, (counts.get(item.page) ?? 0) + 1);
     return counts;
   }, [annotations.items]);
   const handleToggleSidebar = useCallback(() => setSidebarOpen((open) => !open), []);
+  /**
+   * Chọn trang từ mục lục, hình thu nhỏ hay ghi chú. Cửa sổ hẹp thì thanh bên đang đè lên trang,
+   * nên đóng lại để thấy ngay trang vừa nhảy tới (mở lại bằng T hoặc nút thanh bên).
+   */
+  const selectPageFromSidebar = useCallback(
+    (page: number) => {
+      jumpToPage(page);
+      if (isNarrowWindow()) setSidebarOpen(false);
+    },
+    [jumpToPage],
+  );
   useShortcuts({
     ready: status === 'ready',
     docRef,
@@ -439,9 +454,10 @@ export function App() {
 
           {status === 'error' && (
             <div class="empty" role="alert">
-              <h1>{t.errorTitle}</h1>
+              <h1>{needsPassword ? t.passwordTitle : t.errorTitle}</h1>
+              {needsPassword && fileName !== '' && <p class="empty__file">{fileName}</p>}
               <p class="empty__hint">{errorMessage(error)}</p>
-              {(error === 'password' || error === 'wrong-password') && (
+              {needsPassword && (
                 <form
                   class="password-form"
                   onSubmit={(event) => {
@@ -502,6 +518,11 @@ export function App() {
         </main>
 
         {status === 'ready' && sidebarOpen && !focusMode && (
+          // Chỉ hiện ở cửa sổ hẹp (CSS): bấm ra ngoài thanh bên để đóng nó.
+          <div class="sidebar-backdrop" aria-hidden="true" onClick={() => setSidebarOpen(false)} />
+        )}
+
+        {status === 'ready' && sidebarOpen && !focusMode && (
           <ViewerSidebar
             doc={doc}
             noteCounts={noteCounts}
@@ -532,7 +553,7 @@ export function App() {
             ask={ask}
             onDeleteDocument={() => void handleDeleteDocument()}
             onDeleteAll={(includeNotes) => void handleDeleteAll(includeNotes)}
-            onSelectPage={jumpToPage}
+            onSelectPage={selectPageFromSidebar}
             onSelectCitation={handleCitation}
             onSelectResult={handleSearchResult}
           />

@@ -28,7 +28,7 @@ type Input = {
   onFitWidth: () => void;
   /** Phím ?: bảng phím tắt. */
   onShowShortcuts: () => void;
-  /** Cuộn vùng đọc một màn hình (PageUp/PageDown khi focus không nằm trong vùng đọc). */
+  /** Cuộn vùng đọc một màn hình (Space, PageUp/PageDown). */
   scrollerRef: RefObject<HTMLElement | null>;
 };
 
@@ -148,11 +148,18 @@ export function useShortcuts({
       } else if (event.key === 't' || event.key === 'T') {
         event.preventDefault();
         onToggleSidebar();
-      } else if (event.key === ' ') {
-        // Để nút đang có focus tự xử lý Space, tránh vừa bấm nút vừa đổi hẹn giờ.
-        if (target?.tagName === 'BUTTON' || target?.tagName === 'A') return;
+      } else if (event.key === 'p' || event.key === 'P') {
         event.preventDefault();
         toggleTimer();
+      } else if (event.key === ' ') {
+        // Space cuộn một màn hình như mọi trình đọc PDF (Shift + Space cuộn lên). Để nút hoặc
+        // liên kết đang có focus tự xử lý Space.
+        if (target?.tagName === 'BUTTON' || target?.tagName === 'A') return;
+        const scroller = scrollerRef.current;
+        if (!scroller) return;
+        event.preventDefault();
+        const step = scroller.clientHeight * 0.9;
+        scroller.scrollBy({ top: event.shiftKey ? -step : step });
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
         goToPage(pageNumberRef.current + 1);

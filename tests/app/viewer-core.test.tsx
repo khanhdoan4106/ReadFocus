@@ -220,7 +220,7 @@ describe('viewer: phím tắt và hộp thoại', () => {
     expect(document.activeElement).toBe(test);
   });
 
-  it('hẹn giờ: bắt đầu phiên tập trung hiện nút hẹn giờ trên thanh công cụ; Space tạm dừng và chạy tiếp; Dừng thì ẩn', async () => {
+  it('hẹn giờ: bắt đầu phiên tập trung hiện nút hẹn giờ trên thanh công cụ; P tạm dừng và chạy tiếp, Space không đụng tới hẹn giờ; Dừng thì ẩn', async () => {
     await openReady();
     fireEvent.click(tab(t.focusTab));
     expect(screen.queryByText(t.timerModeFocus, { selector: '.toolbar__timer-mode' })).toBeNull();
@@ -233,8 +233,11 @@ describe('viewer: phím tắt và hộp thoại', () => {
     expect(toggle.className).not.toContain('toolbar__timer--paused');
 
     fireEvent.keyDown(document.body, { key: ' ' });
+    await tick(20);
+    expect(toggle.className).not.toContain('toolbar__timer--paused');
+    fireEvent.keyDown(document.body, { key: 'p' });
     await waitFor(() => expect(toggle.className).toContain('toolbar__timer--paused'));
-    fireEvent.keyDown(document.body, { key: ' ' });
+    fireEvent.keyDown(document.body, { key: 'p' });
     await waitFor(() => expect(toggle.className).not.toContain('toolbar__timer--paused'));
 
     fireEvent.click(screen.getByRole('button', { name: t.timerStop }));

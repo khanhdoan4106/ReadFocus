@@ -7,7 +7,7 @@ ReadFocus xử lý PDF và mọi dữ liệu đọc ngay trên máy. Mặc đị
 Khi bạn mở một tài liệu, ReadFocus lưu vào IndexedDB của extension (cơ sở dữ liệu `readfocus`):
 
 - tên file, kích thước, số trang, thời điểm mở;
-- cách mở lại tài liệu cho danh sách **Đọc gần đây**: địa chỉ web nếu bạn mở PDF từ web, hoặc *handle* của file nếu bạn chọn file bằng nút **Mở PDF** hay kéo thả. Handle chỉ là quyền tham chiếu tới file trên máy (do Chrome quản lý), không phải bản sao nội dung; mỗi lần mở lại Chrome có thể hỏi quyền đọc. Bỏ một mục khỏi danh sách không xoá dữ liệu đọc của nó;
+- cách mở lại tài liệu cho danh sách **Đọc gần đây**: địa chỉ web nếu bạn mở PDF từ web, hoặc *handle* của file nếu bạn chọn file bằng nút **Mở PDF** hay kéo thả. Handle chỉ là quyền tham chiếu tới file trên máy (do Chrome quản lý), không phải bản sao nội dung; mỗi lần mở lại Chrome có thể hỏi quyền đọc. Bỏ một mục khỏi danh sách không xoá dữ liệu đọc của nó; với tài liệu dài, kèm khoảng trang đã lập chỉ mục gần nhất để lần sau không phải chọn lại;
 - văn bản trích từ từng trang (để tìm kiếm và ước tính thời gian), kể cả chữ do OCR nhận dạng kèm vị trí từng từ;
 - mục lục và chỉ mục tìm kiếm;
 - trang đang đọc và thời gian đã đọc;

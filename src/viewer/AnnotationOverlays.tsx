@@ -120,7 +120,23 @@ function Popover({
   draftRef.current = note;
   const savedRef = useRef(annotation.note);
 
+  // Ghi chú trang vừa tạo bằng N mà đóng khi chưa gõ chữ nào (và chưa đổi màu): bỏ mục rỗng đó.
+  // Mục này chưa có nội dung nào của người dùng nên không cần hỏi xác nhận.
+  const discardIfEmpty = state?.fresh === true && annotation.anchor.type === 'page';
+  const initialColorRef = useRef(annotation.color);
+  const colorRef = useRef(annotation.color);
+  colorRef.current = annotation.color;
+
   const commit = () => {
+    if (
+      discardIfEmpty &&
+      draftRef.current.trim() === '' &&
+      savedRef.current.trim() === '' &&
+      colorRef.current === initialColorRef.current
+    ) {
+      void api.remove(annotation.id);
+      return;
+    }
     if (draftRef.current !== savedRef.current) {
       savedRef.current = draftRef.current;
       api.change(annotation.id, { note: draftRef.current });

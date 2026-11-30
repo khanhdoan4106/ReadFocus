@@ -462,6 +462,14 @@ body {
   pointer-events: none;
 }
 
+.sidebar-backdrop {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 29;
+  background: rgb(0 0 0 / 0.18);
+}
+
 /* Cửa sổ hẹp: thanh bên nổi đè lên trang thay vì bóp trang còn quá nhỏ. */
 @media (max-width: 899px) {
   .sidebar {
@@ -476,6 +484,10 @@ body {
 
   .sidebar__resize {
     display: none;
+  }
+
+  .sidebar-backdrop {
+    display: block;
   }
 }
 
@@ -1032,6 +1044,12 @@ body {
   font-size: 1.125rem;
 }
 
+.empty__file {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .empty__hint {
   margin: 0;
   color: var(--muted);
@@ -1494,8 +1512,9 @@ body {
 }
 
 .focus-controls {
+  /* Góc dưới phải: không che thanh công cụ (zoom, trang) khi đang tập trung. */
   position: fixed;
-  top: 0.75rem;
+  bottom: 0.75rem;
   right: 0.75rem;
   z-index: 60;
   display: flex;
@@ -2544,4 +2563,35 @@ body {
   width: 0;
   height: 0;
   overflow: hidden;
+}
+
+/* Dòng của kết quả tìm kiếm đang chọn (Enter / bấm kết quả). */
+.textLayer span.textLayer__match.textLayer__match--current {
+  background: rgb(255 150 30 / 0.55);
+  box-shadow: 0 0 0 2px rgb(230 120 0 / 0.7);
+}
+
+.search__coverage {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.link-button {
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.notice__button--plain,
+:root[data-theme='dark'] .notice__button--plain {
+  color: var(--fg);
+  background: transparent;
+  border-color: var(--border);
+  font-weight: 500;
 }

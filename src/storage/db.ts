@@ -39,6 +39,8 @@ export type DocumentMeta = {
   source?: DocumentSource;
   /** Người dùng đã bỏ khỏi danh sách "Đọc gần đây" (dữ liệu đọc vẫn giữ). */
   hidden?: boolean;
+  /** Khoảng trang đã lập chỉ mục gần nhất của tài liệu dài, để mở lại không phải chọn lại. */
+  indexRange?: { from: number; to: number };
 };
 
 export type PageText = {
@@ -212,6 +214,7 @@ export async function recordDocumentOpen(
       lastOpenedAt: now,
     };
     if (keep) record.source = keep;
+    if (existing?.indexRange) record.indexRange = existing.indexRange;
     await tx.store.put(record);
     await tx.done;
   };
@@ -252,6 +255,29 @@ export async function loadDocumentSource(docId: string): Promise<DocumentSource 
   try {
     const db = await getDb();
     return (await db.get('documents', docId))?.source ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Ghi khoảng trang vừa lập chỉ mục của tài liệu (bỏ qua nếu chưa có bản ghi tài liệu). */
+export async function saveIndexRange(docId: string, range: { from: number; to: number }) {
+  try {
+    const db = await getDb();
+    const tx = db.transaction('documents', 'readwrite');
+    const existing = await tx.store.get(docId);
+    if (existing)
+      await tx.store.put({ ...existing, indexRange: { from: range.from, to: range.to } });
+    await tx.done;
+  } catch {
+    // Không lưu được thì lần sau hỏi lại khoảng trang, không ảnh hưởng việc đọc.
+  }
+}
+
+export async function loadIndexRange(docId: string): Promise<unknown> {
+  try {
+    const db = await getDb();
+    return (await db.get('documents', docId))?.indexRange ?? null;
   } catch {
     return null;
   }

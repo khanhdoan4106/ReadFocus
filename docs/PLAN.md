@@ -102,7 +102,7 @@ Mỗi mục có: tiêu đề, trang bắt đầu, trang kết thúc, cấp, số
 - Tài liệu dài hơn: cảnh báo và cho chọn khoảng trang hoặc chương. Phần xem PDF không bị giới hạn.
 
 ### Phím tắt
-- `/` tìm kiếm · `F` focus mode · `T` thanh bên · `←`/`→` chuyển trang · `Space` bắt đầu/tạm dừng hẹn giờ.
+- `/` tìm kiếm · `F` focus mode · `T` thanh bên · `←`/`→` chuyển trang · `Space` bắt đầu/tạm dừng hẹn giờ. (Từ v7: `Space` cuộn một màn hình như các trình đọc PDF khác, hẹn giờ chuyển sang `P`.)
 
 ## Danh sách task
 
@@ -446,3 +446,12 @@ Tiếp v5, cùng luật: không thêm quyền, không thêm dependency, không g
 - [x] **T43** Hình thu nhỏ: tab Mục lục có hai cách xem Đề mục / Hình thu nhỏ (nhớ lựa chọn); ảnh chỉ vẽ khi lọt vào tầm nhìn, đánh dấu trang đang đọc và số ghi chú của trang; bấm để nhảy (có Quay lại).
 - [x] **T44** Thanh bên đổi độ rộng: kéo mép trái, phím ←/→ (Shift: bước lớn), Home hoặc bấm đúp về mặc định; nhớ độ rộng; chừa ít nhất 45% cửa sổ cho trang. Cửa sổ dưới 900 px: thanh bên nổi đè lên trang và mặc định đóng.
 - [x] **T45** Thanh chọn chữ: thêm Sao chép và Tìm trong tài liệu; thanh nổi đi theo vùng chọn khi cuộn và biến mất khi đóng tài liệu.
+
+## v7 — Thử thực tế, vá lỗi và làm mượt (nhánh `fix/v7-qa-polish`)
+
+Thử tay bằng Chrome nạp `dist/` trên PDF 180 trang có outline, PDF có mật khẩu và cửa sổ hẹp; sửa những gì thấy được.
+
+- [x] **T46** Tìm kiếm: bấm kết quả hoặc Enter cuộn tới đúng dòng của đoạn khớp (`pickFocusSpan`) và tô đậm dòng đó, thay vì chỉ nhảy về đầu trang; tối đa 300 kết quả; con trỏ vào ô tìm ngay trong lần vẽ đầu (gõ ngay sau Ctrl+F không lọt ra phím tắt).
+- [x] **T47** Phím tắt: `Space`/`Shift + Space` cuộn một màn hình; hẹn giờ chuyển sang `P` (trước đây gõ dấu cách để cuộn lại vô tình bật Pomodoro).
+- [x] **T48** Tài liệu dài: nhớ khoảng trang đã lập chỉ mục của từng tài liệu (trường `indexRange` của store `documents`), mở lại tự lập chỉ mục; khoảng gợi ý lần đầu nằm quanh trang đang đọc (`src/core/index-range.ts`); tab Tìm kiếm nói rõ đang tìm trong trang nào, có "Đổi khoảng trang"; khi chưa chọn khoảng thì hướng dẫn thay vì "Đang chuẩn bị…".
+- [x] **T49** Làm mượt: mục lục không còn hiện "0 phút" trước khi lập chỉ mục; màn hình mật khẩu có tiêu đề riêng và tên file; cửa sổ hẹp có nền mờ (bấm để đóng thanh bên) và thanh bên tự đóng sau khi chọn mục lục/hình thu nhỏ/ghi chú; nút điều khiển chế độ tập trung chuyển xuống góc dưới phải, không che thanh công cụ; ghi chú trang tạo bằng N mà đóng khi chưa gõ gì thì không để lại mục rỗng; nút Mở PDF có nhãn khi chỉ còn icon.

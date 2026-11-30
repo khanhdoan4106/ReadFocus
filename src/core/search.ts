@@ -205,3 +205,29 @@ export function stepResult(current: number, count: number, direction: 1 | -1): n
   if (current < 0 || current >= count) return direction === 1 ? 0 : count - 1;
   return (current + direction + count) % count;
 }
+
+/**
+ * Chọn dòng chữ (span của text layer) để cuộn tới khi bấm một kết quả tìm kiếm: dòng có từ khoá
+ * và nằm trong đoạn văn của kết quả đó (một trang thường có nhiều đoạn chứa cùng từ khoá).
+ * Không xác định được đoạn thì lấy dòng khớp đầu tiên; -1 khi trang không có dòng nào khớp.
+ */
+export function pickFocusSpan(
+  spans: readonly string[],
+  query: string,
+  context: string | undefined,
+  ignoreDiacritics: boolean,
+): number {
+  const collapse = (text: string) => comparable(text, ignoreDiacritics).replace(/\s+/g, ' ').trim();
+  const paragraph = context ? collapse(context) : '';
+  let fallback = -1;
+  for (let index = 0; index < spans.length; index += 1) {
+    const text = spans[index] ?? '';
+    if (!matchesQuery(text, query, ignoreDiacritics)) continue;
+    if (fallback === -1) fallback = index;
+    const line = collapse(text);
+    if (paragraph !== '' && line.length >= SPAN_IN_QUOTE_MIN_CHARS && paragraph.includes(line)) {
+      return index;
+    }
+  }
+  return fallback;
+}

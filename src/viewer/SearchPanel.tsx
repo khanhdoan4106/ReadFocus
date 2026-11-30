@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { chunkPreview, type RetrievedChunk } from '../core/embed/retrieve';
 import { searchIndex as runSearch, stepResult, type SearchIndex } from '../core/search';
 import { t } from '../i18n';
@@ -16,20 +16,38 @@ export type SearchState = {
 
 export const EMPTY_SEARCH: SearchState = { query: '', ignoreDiacritics: true, active: -1 };
 
+/** Phần tài liệu đã được lập chỉ mục (tài liệu dài chỉ lập chỉ mục từng khoảng trang). */
+export type SearchCoverage = {
+  /** Khoảng trang đã lập chỉ mục khi chưa phủ hết tài liệu; `null` khi phủ hết. */
+  range: { from: number; to: number } | null;
+  /** Đang chờ người dùng chọn khoảng trang ở thanh thông báo. */
+  waiting: boolean;
+  onChangeRange: () => void;
+};
+
 type SearchPanelProps = {
   index: SearchIndex | null;
+  coverage: SearchCoverage;
   semantic: SemanticApi;
   focusRequest: number;
   state: SearchState;
   onChange: (state: SearchState) => void;
-  onSelectResult: (page: number, query: string, ignoreDiacritics: boolean) => void;
+  onSelectResult: (
+    page: number,
+    query: string,
+    ignoreDiacritics: boolean,
+    context?: string,
+  ) => void;
 };
 
 const SEMANTIC_LIMIT = 10;
 const KEYWORD_POOL = 30;
+/** Tìm từ khoá (Ctrl+F): đủ nhiều để Enter đi qua hết các chỗ khớp của sách dài. */
+const FIND_LIMIT = 300;
 
 export function SearchPanel({
   index,
+  coverage,
   semantic,
   focusRequest,
   state,
@@ -58,7 +76,9 @@ export function SearchPanel({
   }, []);
 
   // Ctrl+F, "/" hoặc "Tìm" trên thanh chọn chữ: đưa con trỏ vào ô và chọn sẵn từ khoá để gõ đè.
-  useEffect(() => {
+  // Layout effect: con trỏ vào ô trước khi phím tiếp theo tới (gõ ngay sau Ctrl+F không bị lọt
+  // ra phím tắt của viewer).
+  useLayoutEffect(() => {
     if (focusRequest <= 0) return;
     inputRef.current?.focus();
     inputRef.current?.select();
@@ -85,7 +105,7 @@ export function SearchPanel({
 
   const keywordResults = useMemo(() => {
     if (!index || query.trim() === '') return [];
-    return runSearch(index, query, { ignoreDiacritics, order: 'document' });
+    return runSearch(index, query, { ignoreDiacritics, order: 'document', limit: FIND_LIMIT });
   }, [index, query, ignoreDiacritics]);
 
   /** Enter/Shift+Enter hoặc nút ↑↓: chọn kết quả kế tiếp và nhảy tới trang của nó. */
@@ -94,7 +114,7 @@ export function SearchPanel({
     const hit = keywordResults[next];
     if (!hit) return;
     onChange({ ...state, active: next });
-    onSelectResult(hit.page, query, ignoreDiacritics);
+    onSelectResult(hit.page, query, ignoreDiacritics, hit.text);
   };
 
   const submit = (event: Event) => {
@@ -196,6 +216,15 @@ export function SearchPanel({
         {t.semanticToggle}
       </label>
 
+      {coverage.range !== null && index !== null && (
+        <p class="search__coverage">
+          {t.searchCoverage(coverage.range.from, coverage.range.to)}{' '}
+          <button type="button" class="link-button" onClick={coverage.onChangeRange}>
+            {t.searchChangeRange}
+          </button>
+        </p>
+      )}
+
       {semanticOn && (
         <div class="search__semantic">
           {semantic.state === 'unsupported' && (
@@ -264,7 +293,12 @@ export function SearchPanel({
                     type="button"
                     class="search__result"
                     onClick={() =>
-                      onSelectResult(chunk.page, semanticResults.query, ignoreDiacritics)
+                      onSelectResult(
+                        chunk.page,
+                        semanticResults.query,
+                        ignoreDiacritics,
+                        chunk.text,
+                      )
                     }
                   >
                     <span class="search__page">{t.tocPageRange(chunk.page, chunk.page)}</span>
@@ -276,7 +310,7 @@ export function SearchPanel({
           </>
         )
       ) : index === null ? (
-        <p class="sidebar__empty">{t.searchNotReady}</p>
+        <p class="sidebar__empty">{coverage.waiting ? t.searchWaitingRange : t.searchNotReady}</p>
       ) : query.trim() === '' ? (
         <p class="sidebar__empty">{t.searchHint}</p>
       ) : keywordResults.length === 0 ? (
@@ -293,7 +327,7 @@ export function SearchPanel({
                   aria-current={index_ === active ? 'true' : undefined}
                   onClick={() => {
                     onChange({ ...state, active: index_ });
-                    onSelectResult(hit.page, query, ignoreDiacritics);
+                    onSelectResult(hit.page, query, ignoreDiacritics, hit.text);
                   }}
                 >
                   <span class="search__page">{t.tocPageRange(hit.page, hit.page)}</span>

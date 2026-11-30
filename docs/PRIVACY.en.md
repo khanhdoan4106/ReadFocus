@@ -9,7 +9,7 @@ This is the English version of [`PRIVACY.md`](PRIVACY.md). If the two ever diffe
 When you open a document, ReadFocus stores the following in the extension's IndexedDB (database `readfocus`):
 
 - file name, size, page count and the time you opened it;
-- how to reopen the document from the **Recent** list: the web address if you opened the PDF from the web, or a file _handle_ if you picked the file with **Open PDF** or dragged it in. A handle is only a reference to the file on your computer (managed by Chrome), not a copy of its contents; Chrome may ask for read permission when you reopen it. Removing an entry from the list does not delete its reading data;
+- how to reopen the document from the **Recent** list: the web address if you opened the PDF from the web, or a file _handle_ if you picked the file with **Open PDF** or dragged it in. A handle is only a reference to the file on your computer (managed by Chrome), not a copy of its contents; Chrome may ask for read permission when you reopen it. Removing an entry from the list does not delete its reading data; for long documents, the last indexed page range so you don't have to choose it again;
 - text extracted from each page (used for search and reading-time estimates), including text recognized by OCR with the position of each word;
 - the table of contents and the search index;
 - the page you are on and the time you have read;

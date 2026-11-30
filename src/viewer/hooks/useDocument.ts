@@ -82,7 +82,7 @@ export type DocumentLifecycle = {
   restoreOcr: (hash: string | null) => Promise<void>;
   restartClock: (page: number) => void;
   openSummaries: (hash: string | null) => void;
-  beginAnalysis: (pdfDoc: PDFDocumentProxy, hash: string | null) => void;
+  beginAnalysis: (pdfDoc: PDFDocumentProxy, hash: string | null, startPage: number) => void;
   invalidateAnalysis: () => void;
   clearAnalysis: () => void;
   clearRange: () => void;
@@ -124,6 +124,8 @@ export function useDocument({ lifecycle, showToast }: Input) {
     query: string;
     ignoreDiacritics: boolean;
     quote?: boolean;
+    /** Đoạn văn của kết quả tìm kiếm: trang cuộn tới đúng dòng trong đoạn này. */
+    context?: string;
   } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const contentRef = useRef<HTMLElement>(null);
@@ -201,9 +203,14 @@ export function useDocument({ lifecycle, showToast }: Input) {
   }, [goToPage]);
 
   const handleSearchResult = useCallback(
-    (page: number, query: string, ignoreDiacritics: boolean) => {
+    (page: number, query: string, ignoreDiacritics: boolean, context?: string) => {
       jumpToPage(page);
-      setHighlight({ page, query, ignoreDiacritics });
+      // Luôn là object mới: bấm lại cùng kết quả vẫn cuộn tới dòng đó.
+      setHighlight(
+        context === undefined
+          ? { page, query, ignoreDiacritics }
+          : { page, query, ignoreDiacritics, context },
+      );
     },
     [jumpToPage],
   );
@@ -294,7 +301,7 @@ export function useDocument({ lifecycle, showToast }: Input) {
       lifecycle.current.openSummaries(hash);
       lifecycle.current.stopBackground();
       setHighlight(null);
-      lifecycle.current.beginAnalysis(result.doc, hash);
+      lifecycle.current.beginAnalysis(result.doc, hash, resumePage);
 
       if (resumePage > 1) {
         setTimeout(() => {

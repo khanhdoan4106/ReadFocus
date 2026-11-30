@@ -16,7 +16,14 @@ type Input = {
   showToast: (message: string) => void;
 };
 
-export type PopoverState = { id: string; x: number; y: number; focusNote: boolean };
+export type PopoverState = {
+  id: string;
+  x: number;
+  y: number;
+  focusNote: boolean;
+  /** Ghi chú trang vừa tạo bằng phím N: đóng mà chưa gõ gì thì bỏ, không để lại mục rỗng. */
+  fresh?: boolean;
+};
 
 /**
  * Trạng thái giao diện ghi chú: thanh nổi khi chọn chữ, chế độ vùng, popover sửa, hộp xóa.
@@ -69,10 +76,13 @@ export function useAnnotationUi({ api, pages, getCurrentPage, ready, showToast }
     };
   }, [ready]);
 
-  const openPopover = useCallback((id: string, x: number, y: number, focusNote = false) => {
-    openerRef.current = focusableOpener(document.activeElement);
-    setPopover({ id, x, y, focusNote });
-  }, []);
+  const openPopover = useCallback(
+    (id: string, x: number, y: number, focusNote = false, fresh = false) => {
+      openerRef.current = focusableOpener(document.activeElement);
+      setPopover(fresh ? { id, x, y, focusNote, fresh } : { id, x, y, focusNote });
+    },
+    [],
+  );
 
   /** Đóng popover (Xong, Esc, bấm ra ngoài) và trả focus về nơi đã mở nó. */
   const closePopover = useCallback(() => {
@@ -150,7 +160,7 @@ export function useAnnotationUi({ api, pages, getCurrentPage, ready, showToast }
   const addPageNote = useCallback(() => {
     const created = api.add({ page: getCurrentPage(), anchor: { type: 'page' }, color });
     if (created) {
-      openPopover(created.id, Math.round(window.innerWidth / 2) - 150, 120, true);
+      openPopover(created.id, Math.round(window.innerWidth / 2) - 150, 120, true, true);
     }
   }, [api, color, getCurrentPage, openPopover]);
 

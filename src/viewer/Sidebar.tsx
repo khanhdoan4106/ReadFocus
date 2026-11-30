@@ -1,5 +1,5 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { clampSidebarWidth, SIDEBAR_DEFAULT_WIDTH } from '../core/pagination';
 import { estimateItemMinutes, estimateRemainingTime, roundedMinutes } from '../core/reading-time';
 import type { SearchIndex } from '../core/search';
@@ -9,7 +9,7 @@ import { AskPanel, type AskPanelProps } from './AskPanel';
 import { FlashcardPanel, type FlashcardPanelProps } from './FlashcardPanel';
 import { FocusPanel, type FocusPanelProps } from './FocusPanel';
 import { NotesPanel, type NotesPanelProps } from './NotesPanel';
-import { EMPTY_SEARCH, SearchPanel, type SearchState } from './SearchPanel';
+import { EMPTY_SEARCH, SearchPanel, type SearchCoverage, type SearchState } from './SearchPanel';
 import { ThumbnailGrid } from './ThumbnailGrid';
 import { IconGrid, IconList } from './icons';
 import type { SemanticApi } from './semantic';
@@ -85,6 +85,7 @@ type SidebarProps = {
   currentPage: number;
   building: boolean;
   index: SearchIndex | null;
+  searchCoverage: SearchCoverage;
   wordsPerMinute: number;
   focus: FocusPanelProps;
   settings: SettingsPanelProps;
@@ -96,7 +97,12 @@ type SidebarProps = {
   summarizedSpans: ReadonlySet<string>;
   searchRequest: SearchRequest;
   onSelectPage: (page: number) => void;
-  onSelectResult: (page: number, query: string, ignoreDiacritics: boolean) => void;
+  onSelectResult: (
+    page: number,
+    query: string,
+    ignoreDiacritics: boolean,
+    context?: string,
+  ) => void;
 };
 
 export function Sidebar({
@@ -106,6 +112,7 @@ export function Sidebar({
   currentPage,
   building,
   index,
+  searchCoverage,
   wordsPerMinute,
   focus,
   settings,
@@ -132,7 +139,7 @@ export function Sidebar({
     toc === null ? null : estimateRemainingTime(toc.items, currentPage, wordsPerMinute);
 
   // Ctrl+F, "/" hoặc nút "Tìm" trên thanh chọn chữ: mở tab Tìm kiếm (điền sẵn từ khoá nếu có).
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (searchRequest.id <= 0) return;
     setTab('search');
     const seed = searchRequest.query;
@@ -281,18 +288,21 @@ export function Sidebar({
                 <p class="sidebar__empty">{t.tocEmpty}</p>
               ) : (
                 <>
-                  {remaining !== null && wordsPerMinute > 0 && (
-                    <dl class="reading">
-                      <div class="reading__row">
-                        <dt>{t.readingSectionLabel}</dt>
-                        <dd>{t.readingMinutes(roundedMinutes(remaining.sectionMinutes))}</dd>
-                      </div>
-                      <div class="reading__row">
-                        <dt>{t.readingTotalLabel}</dt>
-                        <dd>{t.readingMinutes(roundedMinutes(remaining.totalMinutes))}</dd>
-                      </div>
-                    </dl>
-                  )}
+                  {/* Chưa lập chỉ mục (chưa đếm được từ) thì không hiện "0 phút". */}
+                  {remaining !== null &&
+                    wordsPerMinute > 0 &&
+                    toc.items.some((item) => item.wordCount > 0) && (
+                      <dl class="reading">
+                        <div class="reading__row">
+                          <dt>{t.readingSectionLabel}</dt>
+                          <dd>{t.readingMinutes(roundedMinutes(remaining.sectionMinutes))}</dd>
+                        </div>
+                        <div class="reading__row">
+                          <dt>{t.readingTotalLabel}</dt>
+                          <dd>{t.readingMinutes(roundedMinutes(remaining.totalMinutes))}</dd>
+                        </div>
+                      </dl>
+                    )}
                   <ol class="toc">
                     {toc.items.map((item, index_) => {
                       const active = currentPage >= item.startPage && currentPage <= item.endPage;
@@ -354,6 +364,7 @@ export function Sidebar({
         <div class="sidebar__panel" role="tabpanel" aria-label={t.searchTab}>
           <SearchPanel
             index={index}
+            coverage={searchCoverage}
             semantic={semantic}
             focusRequest={searchRequest.id}
             state={search}

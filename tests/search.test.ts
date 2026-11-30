@@ -176,3 +176,20 @@ describe('searchIndex order', () => {
     expect(ordered.map((hit) => hit.page)).toEqual([1, 2, 3]);
   });
 });
+
+import { pickFocusSpan } from '../src/core/search';
+
+describe('pickFocusSpan', () => {
+  const spans = ['Chương 1', 'Đoạn một nói về xác suất.', 'Đoạn hai cũng nói về xác suất.'];
+
+  it('chọn dòng có từ khoá nằm trong đúng đoạn của kết quả', () => {
+    expect(pickFocusSpan(spans, 'xác suất', 'Đoạn hai  cũng nói về xác suất. Hết.', false)).toBe(2);
+    expect(pickFocusSpan(spans, 'xac suat', 'doan mot noi ve xac suat.', true)).toBe(1);
+  });
+
+  it('không xác định được đoạn thì lấy dòng khớp đầu tiên; không khớp thì -1', () => {
+    expect(pickFocusSpan(spans, 'xác suất', 'một đoạn khác', false)).toBe(1);
+    expect(pickFocusSpan(spans, 'xác suất', undefined, false)).toBe(1);
+    expect(pickFocusSpan(spans, 'kỳ lân', 'x', false)).toBe(-1);
+  });
+});
