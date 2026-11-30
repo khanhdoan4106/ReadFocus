@@ -60,6 +60,20 @@ export function useShortcuts({
     const onKeyDown = (event: KeyboardEvent) => {
       if (docRef.current === null || !ready) return;
       const target = event.target as HTMLElement | null;
+      // Ctrl/⌘ + F: tìm của ReadFocus tìm được cả các trang chưa vẽ, còn tìm của trình duyệt
+      // chỉ thấy vài trang đang hiển thị. Chạy cả khi đang gõ trong ô khác.
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === 'f' &&
+        !document.querySelector('[aria-modal="true"]')
+      ) {
+        event.preventDefault();
+        if (focusMode) toggleFocusMode();
+        onOpenSearch();
+        return;
+      }
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
       if (target?.isContentEditable) return;
       // Đang ở hàng tab: ←/→/Home/End thuộc về tablist (xem Sidebar), không chuyển trang.

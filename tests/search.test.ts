@@ -143,3 +143,36 @@ describe('makeSnippet', () => {
     expect(makeSnippet('   ', ['đọc'], true)).toBe('');
   });
 });
+
+import { stepResult } from '../src/core/search';
+
+describe('stepResult', () => {
+  it('Enter đi tới, Shift+Enter đi lùi, vòng ở hai đầu', () => {
+    expect(stepResult(-1, 3, 1)).toBe(0);
+    expect(stepResult(-1, 3, -1)).toBe(2);
+    expect(stepResult(0, 3, 1)).toBe(1);
+    expect(stepResult(2, 3, 1)).toBe(0);
+    expect(stepResult(0, 3, -1)).toBe(2);
+  });
+
+  it('không có kết quả thì -1; chỉ số cũ quá số kết quả thì bắt đầu lại', () => {
+    expect(stepResult(0, 0, 1)).toBe(-1);
+    expect(stepResult(7, 3, 1)).toBe(0);
+  });
+});
+
+import { searchIndex as runSearchIndex } from '../src/core/search';
+
+describe('searchIndex order', () => {
+  it('order "document" xếp kết quả theo trang như Ctrl+F', () => {
+    const index = buildSearchIndex([
+      { page: 1, text: 'mèo' },
+      { page: 2, text: 'mèo mèo mèo mèo' },
+      { page: 3, text: 'mèo' },
+    ]);
+    const relevance = runSearchIndex(index, 'mèo', { ignoreDiacritics: true });
+    expect(relevance[0]?.page).toBe(2);
+    const ordered = runSearchIndex(index, 'meo', { ignoreDiacritics: true, order: 'document' });
+    expect(ordered.map((hit) => hit.page)).toEqual([1, 2, 3]);
+  });
+});

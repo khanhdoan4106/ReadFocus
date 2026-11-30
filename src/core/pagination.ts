@@ -154,3 +154,26 @@ export function readingProgress(page: number, total: number): number {
   if (!(total > 1)) return total === 1 ? 1 : 0;
   return Math.min(Math.max((page - 1) / (total - 1), 0), 1);
 }
+
+/** Mức zoom để trang rộng đúng `targetWidth` px (ảnh thu nhỏ), không phóng quá 100%. */
+export function thumbnailScale(pageWidth: number, targetWidth: number): number {
+  if (!(pageWidth > 0) || !(targetWidth > 0)) return 0.2;
+  return Math.min(targetWidth / pageWidth, 1);
+}
+
+/** Độ rộng thanh bên (px), lưu giữa các lần mở. */
+export const SIDEBAR_MIN_WIDTH = 260;
+export const SIDEBAR_DEFAULT_WIDTH = 300;
+export const SIDEBAR_MAX_WIDTH = 720;
+
+/**
+ * Kẹp độ rộng thanh bên: không nhỏ hơn mức tối thiểu, không lớn hơn mức tối đa và chừa ít nhất
+ * 45% cửa sổ cho trang đọc. Giá trị lạ (dữ liệu cũ hỏng) về mặc định.
+ */
+export function clampSidebarWidth(width: unknown, windowWidth: number): number {
+  const value = typeof width === 'number' ? width : Number(width);
+  if (!Number.isFinite(value) || value <= 0) return SIDEBAR_DEFAULT_WIDTH;
+  const roomy = windowWidth > 0 ? Math.floor(windowWidth * 0.55) : SIDEBAR_MAX_WIDTH;
+  const max = Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, roomy));
+  return Math.round(Math.min(Math.max(value, SIDEBAR_MIN_WIDTH), max));
+}

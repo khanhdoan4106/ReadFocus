@@ -32,6 +32,7 @@ import { Toolbar } from './Toolbar';
 import { AnnotationOverlays } from './AnnotationOverlays';
 import { SyncNoticeBar } from './SyncNoticeBar';
 import { ViewerSidebar } from './ViewerSidebar';
+import type { SearchRequest } from './Sidebar';
 
 import { errorMessage } from './labels';
 
@@ -49,6 +50,9 @@ const NO_LIFECYCLE: DocumentLifecycle = {
   forgetOcr: () => {},
   resetStats: () => {},
 };
+
+/** Dưới độ rộng này thanh bên nổi đè lên trang (xem styles.css) thay vì bóp nhỏ trang. */
+const NARROW_WINDOW = 900;
 
 /** Bộ lọc SVG cho màu trang "Giấy vàng": nhân từng kênh màu, trắng → #f7edd1. */
 function PageFilters() {
@@ -107,7 +111,10 @@ export function App() {
     totalPages,
   } = useDocument({ lifecycle, showToast: setToast });
   const [isDragging, setIsDragging] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  // Cửa sổ hẹp: thanh bên đè lên trang nên mặc định đóng.
+  const [sidebarOpen, setSidebarOpen] = useState(
+    () => typeof window === 'undefined' || window.innerWidth >= NARROW_WINDOW,
+  );
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [password, setPassword] = useState('');
   const settings = useSettings({ showToast: setToast });
@@ -117,7 +124,7 @@ export function App() {
   const localModel = useLocalModel();
   const aiSettings = ai.settings;
   const aiKey = ai.apiKey;
-  const [searchRequest, setSearchRequest] = useState(0);
+  const [searchRequest, setSearchRequest] = useState<SearchRequest>({ id: 0, query: null });
 
   // Văn bản OCR đã lưu, dùng thay cho lớp chữ trống khi lập chỉ mục.
   const ocrTextRef = useRef<Map<number, string>>(new Map());
@@ -318,10 +325,15 @@ export function App() {
     },
     [annotationItems, changeAnnotation],
   );
-  const handleOpenSearch = useCallback(() => {
+  const handleOpenSearch = useCallback((query: string | null = null) => {
     setSidebarOpen(true);
-    setSearchRequest((value) => value + 1);
+    setSearchRequest((value) => ({ id: value.id + 1, query }));
   }, []);
+  const noteCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const item of annotations.items) counts.set(item.page, (counts.get(item.page) ?? 0) + 1);
+    return counts;
+  }, [annotations.items]);
   const handleToggleSidebar = useCallback(() => setSidebarOpen((open) => !open), []);
   useShortcuts({
     ready: status === 'ready',
@@ -332,7 +344,7 @@ export function App() {
     toggleFocusMode,
     toggleTimer,
     moveBand,
-    onOpenSearch: handleOpenSearch,
+    onOpenSearch: () => handleOpenSearch(),
     onToggleSidebar: handleToggleSidebar,
     onHighlight: () => annotationUi.highlightSelection(annotationUi.color, false),
     onPageNote: annotationUi.addPageNote,
@@ -491,6 +503,8 @@ export function App() {
 
         {status === 'ready' && sidebarOpen && !focusMode && (
           <ViewerSidebar
+            doc={doc}
+            noteCounts={noteCounts}
             localModel={localModel}
             annotations={annotations}
             annotationUi={annotationUi}
@@ -537,7 +551,12 @@ export function App() {
         />
       )}
 
-      <AnnotationOverlays ui={annotationUi} api={annotations} />
+      <AnnotationOverlays
+        ui={annotationUi}
+        api={annotations}
+        onSearchText={(text) => handleOpenSearch(text)}
+        showToast={setToast}
+      />
 
       {toast !== null && <Toast message={toast} onDismiss={() => setToast(null)} />}
 

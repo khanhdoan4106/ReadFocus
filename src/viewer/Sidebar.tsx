@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'preact/hooks';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { clampSidebarWidth, SIDEBAR_DEFAULT_WIDTH } from '../core/pagination';
 import { estimateItemMinutes, estimateRemainingTime, roundedMinutes } from '../core/reading-time';
 import type { SearchIndex } from '../core/search';
 import type { TocResult } from '../core/toc';
@@ -7,7 +9,9 @@ import { AskPanel, type AskPanelProps } from './AskPanel';
 import { FlashcardPanel, type FlashcardPanelProps } from './FlashcardPanel';
 import { FocusPanel, type FocusPanelProps } from './FocusPanel';
 import { NotesPanel, type NotesPanelProps } from './NotesPanel';
-import { SearchPanel } from './SearchPanel';
+import { EMPTY_SEARCH, SearchPanel, type SearchState } from './SearchPanel';
+import { ThumbnailGrid } from './ThumbnailGrid';
+import { IconGrid, IconList } from './icons';
 import type { SemanticApi } from './semantic';
 import { SettingsPanel, type SettingsPanelProps } from './SettingsPanel';
 import { SummaryPanel, type SummaryPanelProps } from './SummaryPanel';
@@ -46,7 +50,37 @@ function tabLabel(id: SidebarTab): string {
   }
 }
 
+/** Lệnh mở tab Tìm kiếm; `query` khác null thì điền sẵn từ khoá (ví dụ chữ đang bôi đen). */
+export type SearchRequest = { id: number; query: string | null };
+
+type TocView = 'outline' | 'pages';
+const TOC_VIEW_KEY = 'readfocus.tocView';
+const WIDTH_KEY = 'readfocus.sidebarWidth';
+
+function readLocal(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeLocal(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Không lưu được thì lần sau dùng mặc định.
+  }
+}
+
+function windowWidth(): number {
+  return typeof window === 'undefined' ? 1280 : window.innerWidth;
+}
+
 type SidebarProps = {
+  doc: PDFDocumentProxy | null;
+  /** Số ghi chú/highlight theo trang (đánh dấu trên ảnh thu nhỏ). */
+  noteCounts: ReadonlyMap<number, number>;
   toc: TocResult | null;
   currentPage: number;
   building: boolean;
@@ -60,12 +94,14 @@ type SidebarProps = {
   flashPanel: FlashcardPanelProps;
   notesPanel: NotesPanelProps;
   summarizedSpans: ReadonlySet<string>;
-  searchRequest: number;
+  searchRequest: SearchRequest;
   onSelectPage: (page: number) => void;
   onSelectResult: (page: number, query: string, ignoreDiacritics: boolean) => void;
 };
 
 export function Sidebar({
+  doc,
+  noteCounts,
   toc,
   currentPage,
   building,
@@ -84,13 +120,72 @@ export function Sidebar({
   onSelectResult,
 }: SidebarProps) {
   const [tab, setTab] = useState<SidebarTab>('toc');
+  const [search, setSearch] = useState<SearchState>(EMPTY_SEARCH);
+  const [tocView, setTocView] = useState<TocView>(() =>
+    readLocal(TOC_VIEW_KEY) === 'pages' ? 'pages' : 'outline',
+  );
+  const [width, setWidth] = useState(() =>
+    clampSidebarWidth(readLocal(WIDTH_KEY) ?? SIDEBAR_DEFAULT_WIDTH, windowWidth()),
+  );
+  const asideRef = useRef<HTMLElement>(null);
   const remaining =
     toc === null ? null : estimateRemainingTime(toc.items, currentPage, wordsPerMinute);
 
-  // Phím "/" mở thẳng tab Tìm kiếm rồi đưa con trỏ vào ô nhập.
+  // Ctrl+F, "/" hoặc nút "Tìm" trên thanh chọn chữ: mở tab Tìm kiếm (điền sẵn từ khoá nếu có).
   useEffect(() => {
-    if (searchRequest > 0) setTab('search');
+    if (searchRequest.id <= 0) return;
+    setTab('search');
+    const seed = searchRequest.query;
+    if (seed !== null) setSearch((current) => ({ ...current, query: seed, active: -1 }));
   }, [searchRequest]);
+
+  // Tài liệu mới: từ khoá cũ không còn ý nghĩa.
+  useEffect(
+    () => setSearch((current) => ({ ...EMPTY_SEARCH, ignoreDiacritics: current.ignoreDiacritics })),
+    [doc],
+  );
+
+  const changeTocView = (view: TocView) => {
+    setTocView(view);
+    writeLocal(TOC_VIEW_KEY, view);
+  };
+
+  const changeWidth = (next: number) => {
+    const clamped = clampSidebarWidth(next, windowWidth());
+    setWidth(clamped);
+    writeLocal(WIDTH_KEY, String(clamped));
+  };
+
+  /** Kéo mép trái thanh bên để đổi độ rộng (chuột, bút, cảm ứng). */
+  const startResize = (event: PointerEvent) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const handle = event.currentTarget as HTMLElement;
+    handle.setPointerCapture?.(event.pointerId);
+    const startX = event.clientX;
+    const startWidth = asideRef.current?.offsetWidth ?? width;
+    const onMove = (move: PointerEvent) => changeWidth(startWidth + (startX - move.clientX));
+    const onUp = () => {
+      handle.removeEventListener('pointermove', onMove);
+      handle.removeEventListener('pointerup', onUp);
+      handle.removeEventListener('pointercancel', onUp);
+      document.body.classList.remove('is-resizing');
+    };
+    document.body.classList.add('is-resizing');
+    handle.addEventListener('pointermove', onMove);
+    handle.addEventListener('pointerup', onUp);
+    handle.addEventListener('pointercancel', onUp);
+  };
+
+  const onResizeKey = (event: KeyboardEvent) => {
+    const step = event.shiftKey ? 64 : 16;
+    if (event.key === 'ArrowLeft') changeWidth(width + step);
+    else if (event.key === 'ArrowRight') changeWidth(width - step);
+    else if (event.key === 'Home') changeWidth(SIDEBAR_DEFAULT_WIDTH);
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
 
   /** Mẫu WAI-ARIA Tabs: ←/→ vòng quanh, Home/End về đầu/cuối, chọn và focus tab mới ngay. */
   const onTabsKeyDown = (event: KeyboardEvent) => {
@@ -110,7 +205,21 @@ export function Sidebar({
   };
 
   return (
-    <aside class="sidebar" id="viewer-sidebar">
+    <aside class="sidebar" id="viewer-sidebar" ref={asideRef} style={{ width: `${width}px` }}>
+      <div
+        class="sidebar__resize"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t.sidebarResize}
+        aria-valuenow={width}
+        aria-valuemin={260}
+        aria-valuemax={720}
+        tabIndex={0}
+        title={t.sidebarResizeHint}
+        onPointerDown={startResize}
+        onDblClick={() => changeWidth(SIDEBAR_DEFAULT_WIDTH)}
+        onKeyDown={onResizeKey}
+      />
       <div
         class="sidebar__tabs"
         role="tablist"
@@ -135,60 +244,93 @@ export function Sidebar({
 
       {tab === 'toc' ? (
         <div class="sidebar__panel" role="tabpanel" aria-label={t.tocTitle}>
-          {toc === null ? (
-            <p class="sidebar__empty">{building ? t.tocBuilding : t.tocEmpty}</p>
-          ) : toc.items.length === 0 ? (
-            <p class="sidebar__empty">{t.tocEmpty}</p>
+          {doc !== null && (
+            <div class="segmented" role="group" aria-label={t.tocViewLabel}>
+              <button
+                type="button"
+                class={`segmented__item${tocView === 'outline' ? ' segmented__item--on' : ''}`}
+                aria-pressed={tocView === 'outline'}
+                onClick={() => changeTocView('outline')}
+              >
+                <IconList />
+                <span>{t.tocViewOutline}</span>
+              </button>
+              <button
+                type="button"
+                class={`segmented__item${tocView === 'pages' ? ' segmented__item--on' : ''}`}
+                aria-pressed={tocView === 'pages'}
+                onClick={() => changeTocView('pages')}
+              >
+                <IconGrid />
+                <span>{t.tocViewPages}</span>
+              </button>
+            </div>
+          )}
+          {doc !== null && tocView === 'pages' ? (
+            <ThumbnailGrid
+              doc={doc}
+              currentPage={currentPage}
+              noteCounts={noteCounts}
+              onSelectPage={onSelectPage}
+            />
           ) : (
             <>
-              {remaining !== null && wordsPerMinute > 0 && (
-                <dl class="reading">
-                  <div class="reading__row">
-                    <dt>{t.readingSectionLabel}</dt>
-                    <dd>{t.readingMinutes(roundedMinutes(remaining.sectionMinutes))}</dd>
-                  </div>
-                  <div class="reading__row">
-                    <dt>{t.readingTotalLabel}</dt>
-                    <dd>{t.readingMinutes(roundedMinutes(remaining.totalMinutes))}</dd>
-                  </div>
-                </dl>
-              )}
-              <ol class="toc">
-                {toc.items.map((item, index_) => {
-                  const active = currentPage >= item.startPage && currentPage <= item.endPage;
-                  const label = item.title || t.tocPageRange(item.startPage, item.endPage);
-                  const itemMinutes = roundedMinutes(estimateItemMinutes(item, wordsPerMinute));
-                  const hasSummary = summarizedSpans.has(`${item.startPage}-${item.endPage}`);
+              {toc === null ? (
+                <p class="sidebar__empty">{building ? t.tocBuilding : t.tocEmpty}</p>
+              ) : toc.items.length === 0 ? (
+                <p class="sidebar__empty">{t.tocEmpty}</p>
+              ) : (
+                <>
+                  {remaining !== null && wordsPerMinute > 0 && (
+                    <dl class="reading">
+                      <div class="reading__row">
+                        <dt>{t.readingSectionLabel}</dt>
+                        <dd>{t.readingMinutes(roundedMinutes(remaining.sectionMinutes))}</dd>
+                      </div>
+                      <div class="reading__row">
+                        <dt>{t.readingTotalLabel}</dt>
+                        <dd>{t.readingMinutes(roundedMinutes(remaining.totalMinutes))}</dd>
+                      </div>
+                    </dl>
+                  )}
+                  <ol class="toc">
+                    {toc.items.map((item, index_) => {
+                      const active = currentPage >= item.startPage && currentPage <= item.endPage;
+                      const label = item.title || t.tocPageRange(item.startPage, item.endPage);
+                      const itemMinutes = roundedMinutes(estimateItemMinutes(item, wordsPerMinute));
+                      const hasSummary = summarizedSpans.has(`${item.startPage}-${item.endPage}`);
 
-                  return (
-                    <li key={`${item.startPage}-${item.level}-${index_}`}>
-                      <button
-                        type="button"
-                        class={`toc__item${active ? ' toc__item--active' : ''}`}
-                        style={{ paddingLeft: `${0.6 + Math.min(item.level - 1, 4) * 0.9}rem` }}
-                        aria-current={active ? 'location' : undefined}
-                        title={label}
-                        onClick={() => onSelectPage(item.startPage)}
-                      >
-                        <span class="toc__title">{label}</span>
-                        {hasSummary && (
-                          <span
-                            class="toc__summary-badge"
-                            title={t.summaryBadgeTitle}
-                            aria-label={t.summaryBadgeTitle}
+                      return (
+                        <li key={`${item.startPage}-${item.level}-${index_}`}>
+                          <button
+                            type="button"
+                            class={`toc__item${active ? ' toc__item--active' : ''}`}
+                            style={{ paddingLeft: `${0.6 + Math.min(item.level - 1, 4) * 0.9}rem` }}
+                            aria-current={active ? 'location' : undefined}
+                            title={label}
+                            onClick={() => onSelectPage(item.startPage)}
                           >
-                            ✦
-                          </span>
-                        )}
-                        {itemMinutes > 0 && (
-                          <span class="toc__time">{t.readingMinutes(itemMinutes)}</span>
-                        )}
-                        <span class="toc__page">{item.startPage}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
+                            <span class="toc__title">{label}</span>
+                            {hasSummary && (
+                              <span
+                                class="toc__summary-badge"
+                                title={t.summaryBadgeTitle}
+                                aria-label={t.summaryBadgeTitle}
+                              >
+                                ✦
+                              </span>
+                            )}
+                            {itemMinutes > 0 && (
+                              <span class="toc__time">{t.readingMinutes(itemMinutes)}</span>
+                            )}
+                            <span class="toc__page">{item.startPage}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </>
+              )}
             </>
           )}
         </div>
@@ -213,7 +355,9 @@ export function Sidebar({
           <SearchPanel
             index={index}
             semantic={semantic}
-            focusRequest={searchRequest}
+            focusRequest={searchRequest.id}
+            state={search}
+            onChange={setSearch}
             onSelectResult={onSelectResult}
           />
         </div>

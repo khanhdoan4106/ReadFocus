@@ -44,6 +44,20 @@ export const vi = {
   linkInternalShort: 'Liên kết trong tài liệu',
   linkInternal: (page: number) => `Đến trang ${page}`,
 
+  searchPosition: (current: number, total: number) => `${current} / ${total}`,
+  searchPrevious: 'Kết quả trước',
+  searchNext: 'Kết quả sau',
+  sidebarResize: 'Độ rộng thanh bên',
+  sidebarResizeHint: 'Kéo để đổi độ rộng, bấm đúp để về mặc định',
+  tocViewLabel: 'Cách xem',
+  tocViewOutline: 'Đề mục',
+  tocViewPages: 'Hình thu nhỏ',
+  thumbsLabel: 'Hình thu nhỏ các trang',
+  thumbPage: (page: number) => `Trang ${page}`,
+  thumbPageWithNotes: (page: number, notes: number) => `Trang ${page}, ${notes} ghi chú`,
+  selectionCopy: 'Sao chép',
+  selectionCopied: 'Đã sao chép đoạn chữ.',
+  selectionSearch: 'Tìm trong tài liệu',
   closeDocument: 'Đóng tài liệu',
 
   recentTitle: 'Đọc gần đây',
@@ -411,7 +425,10 @@ export const vi = {
   deleteFailed: 'Không xoá được dữ liệu. Thử lại sau.',
   shortcutsTitle: 'Phím tắt',
   shortcuts: [
-    { keys: '/', label: 'Tìm kiếm' },
+    {
+      keys: '/  Ctrl + F',
+      label: 'Tìm trong tài liệu (Enter: kết quả sau, Shift + Enter: kết quả trước)',
+    },
     { keys: 'F', label: 'Bật hoặc tắt chế độ tập trung' },
     { keys: 'T', label: 'Ẩn hoặc hiện thanh bên' },
     { keys: '← →', label: 'Trang trước, trang sau' },
