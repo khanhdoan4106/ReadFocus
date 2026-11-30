@@ -7,18 +7,19 @@ ReadFocus xử lý PDF và mọi dữ liệu đọc ngay trên máy. Mặc đị
 Khi bạn mở một tài liệu, ReadFocus lưu vào IndexedDB của extension (cơ sở dữ liệu `readfocus`):
 
 - tên file, kích thước, số trang, thời điểm mở;
+- cách mở lại tài liệu cho danh sách **Đọc gần đây**: địa chỉ web nếu bạn mở PDF từ web, hoặc *handle* của file nếu bạn chọn file bằng nút **Mở PDF** hay kéo thả. Handle chỉ là quyền tham chiếu tới file trên máy (do Chrome quản lý), không phải bản sao nội dung; mỗi lần mở lại Chrome có thể hỏi quyền đọc. Bỏ một mục khỏi danh sách không xoá dữ liệu đọc của nó;
 - văn bản trích từ từng trang (để tìm kiếm và ước tính thời gian), kể cả chữ do OCR nhận dạng kèm vị trí từng từ;
 - mục lục và chỉ mục tìm kiếm;
 - trang đang đọc và thời gian đã đọc;
 - thống kê số phút, số trang theo ngày;
-- cài đặt như giao diện, tốc độ đọc, Pomodoro và chiều cao dải sáng;
+- cài đặt như giao diện, màu trang PDF, tốc độ đọc, Pomodoro và chiều cao dải sáng;
 - bản tóm tắt AI đã tạo (cache, kèm nhà cung cấp và model đã dùng), nếu bạn từng tóm tắt;
 - vector tìm theo ý nghĩa, lịch sử hỏi đáp và thẻ ôn tập (kèm hộp và ngày ôn) của từng tài liệu, nếu bạn từng dùng các tính năng đó;
 - ghi chú và highlight bạn tự tạo (store `annotations`): vị trí, đoạn chữ được tô, màu và nội dung ghi chú, nếu bạn từng dùng.
 
 Ngoài ra:
 
-- **`localStorage`** giữ hai giá trị `readfocus:theme` và `readfocus.uiLanguage` để áp giao diện và ngôn ngữ trước khi viewer render, tránh nháy màu hay đổi chữ.
+- **`localStorage`** giữ `readfocus:theme` và `readfocus.uiLanguage` để áp giao diện và ngôn ngữ trước khi viewer render, tránh nháy màu hay đổi chữ, và `readfocus.zoomMode` (vừa chiều rộng, vừa trang hay mức cố định).
 - **`chrome.storage.sync`** giữ cờ `autoOpenPdf` (bật/tắt tự mở PDF) và, CHỈ khi bạn tự bật **Đồng bộ tiến độ đọc**, các mục tiến độ (xem phần *Đồng bộ tiến độ đọc*). Nếu bạn đăng nhập Chrome, Chrome có thể đồng bộ các mục này theo tài khoản Google của bạn; không có nội dung tài liệu nào được đồng bộ.
 
 Tài liệu gốc không bị sửa và không bị sao chép ra khỏi máy.

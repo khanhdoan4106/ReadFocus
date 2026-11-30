@@ -9,18 +9,19 @@ This is the English version of [`PRIVACY.md`](PRIVACY.md). If the two ever diffe
 When you open a document, ReadFocus stores the following in the extension's IndexedDB (database `readfocus`):
 
 - file name, size, page count and the time you opened it;
+- how to reopen the document from the **Recent** list: the web address if you opened the PDF from the web, or a file _handle_ if you picked the file with **Open PDF** or dragged it in. A handle is only a reference to the file on your computer (managed by Chrome), not a copy of its contents; Chrome may ask for read permission when you reopen it. Removing an entry from the list does not delete its reading data;
 - text extracted from each page (used for search and reading-time estimates), including text recognized by OCR with the position of each word;
 - the table of contents and the search index;
 - the page you are on and the time you have read;
 - reading statistics: minutes and pages per day;
-- settings such as theme, interface language, reading speed, Pomodoro and the focus band height;
+- settings such as theme, PDF page color, interface language, reading speed, Pomodoro and the focus band height;
 - notes and highlights you create (store `annotations`): position, the highlighted text, color and note text, if you use them;
 - AI summaries you generated (cached, with the provider and model used), if any;
 - semantic-search vectors, question history and flashcards (with box and review date) per document, if you used those features.
 
 In addition:
 
-- **`localStorage`** holds two values so the viewer can paint in your theme and language before it finishes loading: `readfocus:theme` and `readfocus.uiLanguage`.
+- **`localStorage`** holds `readfocus:theme` and `readfocus.uiLanguage` so the viewer can paint in your theme and language before it finishes loading, and `readfocus.zoomMode` (fit width, fit page or a fixed zoom).
 - **`chrome.storage.local`** holds your AI settings and, if you chose to save it, your API key. It is not synced.
 - **`chrome.storage.session`** holds the API key instead if you turn off **Keep key on this computer**; it is cleared when the browser closes.
 - **`chrome.storage.sync`** holds the `autoOpenPdf` flag (whether PDFs open automatically) and, ONLY if you turn on **Sync reading progress**, the progress entries (see _Reading-progress sync_). If you are signed in to Chrome, Chrome may sync these entries through your Google account. No document content is ever synced.
