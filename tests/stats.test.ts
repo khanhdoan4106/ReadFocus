@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   addReading,
   emptyDayStats,
+  lastSevenDays,
   localDateKey,
+  readingStreak,
+  sanitizeDailyGoal,
   sanitizeDayStats,
+  shiftDateKey,
   totalReading,
 } from '../src/core/stats';
 
@@ -76,5 +80,55 @@ describe('totalReading', () => {
 
   it('trả 0 khi chưa có dữ liệu', () => {
     expect(totalReading([])).toEqual({ minutes: 0, pages: 0 });
+  });
+});
+
+const day = (date: string, minutes: number, pages = 1) => ({ date, minutes, pages });
+
+describe('shiftDateKey', () => {
+  it('qua tháng, năm và năm nhuận', () => {
+    expect(shiftDateKey('2027-01-01', -1)).toBe('2026-12-31');
+    expect(shiftDateKey('2028-02-28', 1)).toBe('2028-02-29');
+  });
+});
+
+describe('lastSevenDays', () => {
+  it('lấy bảy ngày theo lịch, bỏ ngày đọc cũ và điền 0 cho ngày trống', () => {
+    const week = lastSevenDays(
+      [day('2026-10-02', 90), day('2026-12-25', 10), day('2026-12-31', 5), day('2026-12-24', 60)],
+      '2026-12-31',
+    );
+    expect(week.map((item) => item.date)).toEqual([
+      '2026-12-25',
+      '2026-12-26',
+      '2026-12-27',
+      '2026-12-28',
+      '2026-12-29',
+      '2026-12-30',
+      '2026-12-31',
+    ]);
+    expect(totalReading(week).minutes).toBe(15);
+  });
+});
+
+describe('readingStreak', () => {
+  it('đếm ngày liên tiếp, không theo thứ tự lưu', () => {
+    const days = [day('2026-12-31', 3), day('2026-12-29', 8), day('2026-12-30', 2)];
+    expect(readingStreak(days, '2026-12-31')).toBe(3);
+  });
+
+  it('hôm nay chưa đọc thì chuỗi tới hôm qua vẫn còn, bỏ một ngày thì đứt', () => {
+    expect(readingStreak([day('2026-12-30', 5), day('2026-12-29', 5)], '2026-12-31')).toBe(2);
+    expect(readingStreak([day('2026-12-29', 5)], '2026-12-31')).toBe(0);
+  });
+
+  it('dưới một phút không tính là một ngày đọc', () => {
+    expect(readingStreak([day('2026-12-31', 0.5)], '2026-12-31')).toBe(0);
+  });
+});
+
+describe('sanitizeDailyGoal', () => {
+  it('làm tròn, chặn số âm, dữ liệu hỏng và số quá lớn', () => {
+    expect([30, 12.4, -5, '30', null, 9999].map(sanitizeDailyGoal)).toEqual([30, 12, 0, 0, 0, 600]);
   });
 });

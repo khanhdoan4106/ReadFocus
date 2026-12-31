@@ -1,6 +1,13 @@
 import { formatTimer, MAX_BAND_HEIGHT, MIN_BAND_HEIGHT, type FocusTimer } from '../core/focus';
-import { totalReading, type DayStats } from '../core/stats';
-import { t } from '../i18n';
+import {
+  lastSevenDays,
+  MAX_DAILY_GOAL,
+  readingStreak,
+  totalReading,
+  type DayStats,
+} from '../core/stats';
+import { getLocale, t } from '../i18n';
+import { Explain } from './Explain';
 
 export type FocusPanelProps = {
   timer: FocusTimer;
@@ -11,7 +18,11 @@ export type FocusPanelProps = {
   bandHeight: number;
   fullscreen: boolean;
   statsToday: DayStats;
-  statsRecent: readonly DayStats[];
+  /** Mọi ngày đã có thống kê, không cần theo thứ tự. */
+  statsDays: readonly DayStats[];
+  /** Phút mỗi ngày; 0 là không đặt mục tiêu. */
+  dailyGoal: number;
+  onChangeDailyGoal: (value: number) => void;
   onStartChapter: () => void;
   onStartPomodoro: () => void;
   onToggleTimer: () => void;
@@ -47,6 +58,32 @@ function statusLabel(timer: FocusTimer): string | null {
   }
 }
 
+/** Cột phút đọc của bảy ngày; trình đọc màn hình đọc nhãn từng ngày thay cho hình. */
+function WeekChart({ days }: { days: readonly DayStats[] }) {
+  const max = Math.max(...days.map((day) => day.minutes), 1);
+  const weekday = new Intl.DateTimeFormat(getLocale(), { weekday: 'narrow' });
+  const fullDate = new Intl.DateTimeFormat(getLocale(), { dateStyle: 'full' });
+  return (
+    <ul class="week-chart">
+      {days.map((day) => {
+        const date = new Date(`${day.date}T00:00`);
+        const label = `${fullDate.format(date)}: ${t.statsSummary(Math.round(day.minutes), day.pages)}`;
+        return (
+          <li key={day.date} class="week-chart__day" title={label}>
+            <span class="visually-hidden">{label}</span>
+            <span class="week-chart__track" aria-hidden="true">
+              <span class="week-chart__bar" style={{ height: `${(day.minutes / max) * 100}%` }} />
+            </span>
+            <span class="week-chart__label" aria-hidden="true">
+              {weekday.format(date)}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function FocusPanel({
   timer,
   remainingMs,
@@ -56,7 +93,9 @@ export function FocusPanel({
   bandHeight,
   fullscreen,
   statsToday,
-  statsRecent,
+  statsDays,
+  dailyGoal,
+  onChangeDailyGoal,
   onStartChapter,
   onStartPomodoro,
   onToggleTimer,
@@ -68,14 +107,18 @@ export function FocusPanel({
   onToggleFullscreen,
 }: FocusPanelProps) {
   const status = statusLabel(timer);
-  const week = totalReading(statsRecent);
+  const weekDays = lastSevenDays(statsDays, statsToday.date);
+  const week = totalReading(weekDays);
+  const streak = readingStreak(statsDays, statsToday.date);
+  const todayMinutes = Math.round(statsToday.minutes);
   const active = timer.status === 'running' || timer.status === 'paused';
 
   return (
     <div class="focus-panel">
       <section class="focus-card">
-        <h3 class="focus-card__title">{t.chapterTimerTitle}</h3>
-        <p class="focus-card__hint">{t.chapterTimerHint}</p>
+        <Explain text={t.chapterTimerHint}>
+          <h3 class="focus-card__title">{t.chapterTimerTitle}</h3>
+        </Explain>
         <button
           type="button"
           class="focus-button focus-button--primary"
@@ -89,8 +132,9 @@ export function FocusPanel({
       </section>
 
       <section class="focus-card">
-        <h3 class="focus-card__title">{t.pomodoroTitle}</h3>
-        <p class="focus-card__hint">{t.pomodoroHint}</p>
+        <Explain text={t.pomodoroHint}>
+          <h3 class="focus-card__title">{t.pomodoroTitle}</h3>
+        </Explain>
         <div class="focus-fields">
           <label class="focus-field">
             <span>{t.focusMinutesLabel}</span>
@@ -160,8 +204,9 @@ export function FocusPanel({
       </section>
 
       <section class="focus-card">
-        <h3 class="focus-card__title">{t.focusModeTitle}</h3>
-        <p class="focus-card__hint">{t.focusModeHint}</p>
+        <Explain text={t.focusModeHint}>
+          <h3 class="focus-card__title">{t.focusModeTitle}</h3>
+        </Explain>
         <label class="focus-field focus-field--range">
           <span>{t.focusBandLabel}</span>
           <input
@@ -199,8 +244,43 @@ export function FocusPanel({
             <dt>{t.statsRecent}</dt>
             <dd>{t.statsSummary(Math.round(week.minutes), week.pages)}</dd>
           </div>
+          {streak > 0 && (
+            <div class="focus-stats__row">
+              <dt>{t.statsStreak}</dt>
+              <dd>{t.statsStreakDays(streak)}</dd>
+            </div>
+          )}
         </dl>
-        {statsToday.pages === 0 && statsRecent.length === 0 && (
+        {week.minutes > 0 && <WeekChart days={weekDays} />}
+        <label class="focus-field">
+          <span>{t.dailyGoalLabel}</span>
+          <input
+            type="number"
+            min={0}
+            max={MAX_DAILY_GOAL}
+            value={dailyGoal}
+            onInput={(event) => {
+              const value = Number(event.currentTarget.value);
+              if (Number.isFinite(value)) onChangeDailyGoal(value);
+            }}
+          />
+        </label>
+        {dailyGoal > 0 && (
+          <>
+            <progress
+              class="focus-timer__progress"
+              value={Math.min(todayMinutes, dailyGoal)}
+              max={dailyGoal}
+              aria-label={t.dailyGoalLabel}
+            />
+            <p class="focus-card__hint">
+              {todayMinutes >= dailyGoal
+                ? t.dailyGoalDone
+                : t.dailyGoalLeft(dailyGoal - todayMinutes)}
+            </p>
+          </>
+        )}
+        {statsToday.pages === 0 && statsDays.length === 0 && (
           <p class="focus-card__hint">{t.statsEmpty}</p>
         )}
       </section>

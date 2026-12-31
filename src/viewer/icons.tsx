@@ -75,6 +75,26 @@ export const IconFocus = () => (
   </Icon>
 );
 
+/** Loa có sóng âm: đọc thành tiếng. */
+export const IconSpeaker = () => (
+  <Icon>
+    <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
+    <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
+  </Icon>
+);
+
+export const IconPlay = () => (
+  <Icon>
+    <path d="M7.5 5v14l11-7z" />
+  </Icon>
+);
+
+export const IconPause = () => (
+  <Icon>
+    <path d="M8.5 5.5v13M15.5 5.5v13" />
+  </Icon>
+);
+
 export const IconBack = () => (
   <Icon>
     <path d="M9 14l-4-4 4-4" />

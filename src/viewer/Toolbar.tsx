@@ -16,6 +16,7 @@ import {
   IconMinus,
   IconPlus,
   IconSidebar,
+  IconSpeaker,
 } from './icons';
 
 import { profileLabel, timerModeLabel } from './labels';
@@ -35,6 +36,7 @@ type Props = {
   sidebarOpen: boolean;
   areaMode: boolean;
   focusMode: boolean;
+  readingAloud: boolean;
   /** Trang sẽ quay về khi bấm "Quay lại"; `null` khi chưa nhảy trang nào. */
   backPage: number | null;
   inputRef: RefObject<HTMLInputElement | null>;
@@ -54,6 +56,7 @@ type Props = {
   onToggleSidebar: () => void;
   onToggleAreaMode: () => void;
   onToggleFocusMode: () => void;
+  onReadAloud: () => void;
   onShowShortcuts: () => void;
 };
 
@@ -82,6 +85,7 @@ export function Toolbar(props: Props) {
     sidebarOpen,
     areaMode,
     focusMode,
+    readingAloud,
     backPage,
     inputRef,
     onOpenFile,
@@ -97,6 +101,7 @@ export function Toolbar(props: Props) {
     onToggleSidebar,
     onToggleAreaMode,
     onToggleFocusMode,
+    onReadAloud,
     onShowShortcuts,
   } = props;
   const percent = Math.round(scale * 100);
@@ -109,7 +114,7 @@ export function Toolbar(props: Props) {
         <div class="toolbar__start">
           <button
             type="button"
-            class="toolbar__button toolbar__button--primary"
+            class={`toolbar__button${ready ? ' toolbar__button--primary' : ''}`}
             aria-label={t.openFile}
             title={t.openFile}
             onClick={onChooseFile}
@@ -297,6 +302,16 @@ export function Toolbar(props: Props) {
                 onClick={onToggleFocusMode}
               >
                 <IconFocus />
+              </button>
+              <button
+                type="button"
+                class={`toolbar__icon${readingAloud ? ' toolbar__icon--on' : ''}`}
+                aria-pressed={readingAloud}
+                aria-label={t.readAloud}
+                title={`${t.readAloudHint} (R)`}
+                onClick={onReadAloud}
+              >
+                <IconSpeaker />
               </button>
               <button
                 type="button"

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import type { Box } from '../core/flashcard/types';
 import type { FlashcardsApi } from './flashcards';
+import { Explain } from './Explain';
 
 export type FlashcardPanelProps = {
   flashcards: FlashcardsApi;
@@ -159,6 +160,9 @@ export function FlashcardPanel({
       </div>
 
       <div class="summary-card">
+        <Explain text={t.flashFromSummariesHint}>
+          <h3 class="summary-card__title">{t.flashCreateTitle}</h3>
+        </Explain>
         <div class="summary-actions">
           <button type="button" class="settings-button" onClick={flashcards.createFromSummaries}>
             {t.flashFromSummaries}
@@ -178,7 +182,6 @@ export function FlashcardPanel({
             </button>
           )}
         </div>
-        <p class="settings-card__hint">{t.flashFromSummariesHint}</p>
         {!aiConfigured ? (
           <p class="settings-card__hint">
             {t.flashAiNotConfigured}{' '}

@@ -16,9 +16,9 @@ function block(selector: string): string {
 }
 
 describe('hàng tab thanh bên', () => {
-  it('mỗi nút tab giữ nhãn trên một dòng, hàng chỉ xuống dòng giữa các nút', () => {
+  it('mỗi nút tab giữ nhãn trên một dòng, các tab xếp thành bốn cột thẳng hàng', () => {
     expect(block('.sidebar__tab')).toMatch(/white-space:\s*nowrap/);
-    expect(block('.sidebar__tabs')).toMatch(/flex-wrap:\s*wrap/);
+    expect(block('.sidebar__tabs')).toMatch(/grid-template-columns:\s*repeat\(4, auto\)/);
   });
 
   it.each([

@@ -6,7 +6,7 @@ import type { OcrPageView } from '../core/ocr/types';
 import type { Annotation, Rect } from '../core/annotate/types';
 import { matchesQuery, pickFocusSpan, spanInQuote } from '../core/search';
 import { t } from '../i18n';
-import { AnnotationLayer, hitTest } from './AnnotationLayer';
+import { AnnotationLayer, hitTest, rectStyle } from './AnnotationLayer';
 import type { PageSize } from './PageList';
 import { reflowRects } from './text-layer-rects';
 import { canvasPixelRatio } from '../core/pagination';
@@ -38,6 +38,8 @@ type PdfPageProps = {
   onReflow?: (id: string, start: number, end: number, rects: Rect[]) => void;
   /** Text layer đã dựng nhưng không ánh xạ được highlight này: người dùng cần cách gắn lại. */
   onReflowFailed?: (id: string) => void;
+  /** Câu đang được đọc thành tiếng, tô và cuộn theo. */
+  speech?: { start: number; end: number } | null;
   onDrawArea?: (page: number, rect: Rect, x: number, y: number) => void;
   onOpenAnnotation?: (id: string, x: number, y: number) => void;
   onMeasured: (page: number, size: PageSize) => void;
@@ -92,6 +94,7 @@ export function PdfPage({
   reflow,
   onReflow,
   onReflowFailed,
+  speech = null,
   onDrawArea,
   onOpenAnnotation,
   onMeasured,
@@ -212,6 +215,30 @@ export function PdfPage({
     }
   }, [layerVersion, reflow, pageText, onReflow, onReflowFailed]);
 
+  // Câu đang đọc thành tiếng: vị trí tính từ text layer, như highlight.
+  const [speechRects, setSpeechRects] = useState<readonly Rect[]>([]);
+  useEffect(() => {
+    const textElement = textRef.current;
+    const pageElement = pageRef.current;
+    if (!speech || !pageText || layerVersion === 0 || !textElement || !pageElement) {
+      setSpeechRects([]);
+      return;
+    }
+    const rects = reflowRects(textElement, pageElement, pageText, speech.start, speech.end) ?? [];
+    setSpeechRects(rects);
+    const scroller = pageElement.closest<HTMLElement>('.content');
+    const first = rects[0];
+    const last = rects[rects.length - 1];
+    if (!scroller || !first || !last) return;
+    const page = pageElement.getBoundingClientRect();
+    const view = scroller.getBoundingClientRect();
+    const top = page.top + first.y * page.height;
+    const bottom = page.top + (last.y + last.h) * page.height;
+    if (top < view.top + 24 || bottom > view.bottom - 72) {
+      scroller.scrollBy({ top: top - view.top - view.height / 3 });
+    }
+  }, [layerVersion, speech, pageText]);
+
   // Kết quả tìm kiếm đã được cuộn tới (mỗi lần bấm là một object mới, cuộn đúng một lần).
   const focusedRef = useRef<TextHighlight | null>(null);
 
@@ -273,6 +300,13 @@ export function PdfPage({
           >
             {t.pageRenderRetry}
           </button>
+        </div>
+      )}
+      {speechRects.length > 0 && (
+        <div class="speech-layer" aria-hidden="true">
+          {speechRects.map((rect, index) => (
+            <div key={index} class="speech-rect" style={rectStyle(rect)} />
+          ))}
         </div>
       )}
       <AnnotationLayer
