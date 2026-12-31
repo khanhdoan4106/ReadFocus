@@ -14,7 +14,7 @@ When you open a document, ReadFocus stores the following in the extension's Inde
 - the table of contents and the search index;
 - the page you are on and the time you have read;
 - reading statistics: minutes and pages per day;
-- settings such as theme, PDF page color, interface language, reading speed, Pomodoro and the focus band height;
+- settings such as theme, PDF page color, interface language, reading speed, Pomodoro, the focus band height, the daily minutes goal, and the read-aloud voice and speed;
 - notes and highlights you create (store `annotations`): position, the highlighted text, color and note text, if you use them;
 - AI summaries you generated (cached, with the provider and model used), if any;
 - semantic-search vectors, question history and flashcards (with box and review date) per document, if you used those features.
@@ -32,6 +32,7 @@ Your original files are never modified and never copied off your computer.
 
 - There is no ReadFocus server.
 - The content of your PDFs, extracted text, table of contents, search terms and reading statistics are not sent to anyone.
+- **Read aloud** uses only voices installed on your computer. Voices that need to send text to a server are left out of the list.
 - There is no tracking code and no remotely loaded code: every library is bundled in the extension.
 
 ## PDFs opened from the web
