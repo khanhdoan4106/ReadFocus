@@ -18,7 +18,8 @@
     "fixtures:scan": "node scripts/make-scan-fixture.mjs",
     "icons": "node scripts/make-icons.mjs",
     "package": "node scripts/package.mjs",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "promo": "node scripts/promo.mjs"
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "^3.0.0",

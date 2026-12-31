@@ -244,9 +244,9 @@ async function shoot(page, outDir, name) {
 /** Thu nhỏ tới khoảng 100% để thấy cả trang. */
 async function zoomToHundred(page, t) {
   for (let i = 0; i < 10; i += 1) {
-    const label = await page.locator('.toolbar__zoom').innerText();
+    const label = await page.locator('.toolbar__zoom option[value="current"]').textContent();
     if (Number.parseInt(label.replace(/[^0-9]/g, ''), 10) <= 110) break;
-    await page.getByRole('button', { name: t.zoomOut }).click();
+    await page.getByRole('button', { name: t.zoomOut, exact: true }).click();
   }
 }
 
@@ -334,7 +334,7 @@ async function captureSet(lang) {
     // 3. Tóm tắt (dữ liệu AI giả lập).
     await page.getByRole('tab', { name: t.summaryTab }).click();
     await page.getByRole('button', { name: t.summarizeCurrentSection }).click();
-    await page.getByText(t.summaryKeyPointsTitle).waitFor({ timeout: 20000 });
+    await page.locator('.summary-subtitle').first().waitFor({ timeout: 20000 });
     await shoot(page, outDir, '03-summary');
 
     // 4. Focus mode.
