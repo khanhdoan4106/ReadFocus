@@ -2,7 +2,13 @@
 
 Extension Chrome giúp đọc PDF dễ chịu hơn: tự lập mục lục, tìm kiếm trong tài liệu, ước tính thời gian đọc, hẹn giờ theo chương và chế độ tập trung. Phù hợp với sách, bài báo khoa học và slide bài giảng.
 
-> Đang chờ thử tay và đăng Chrome Web Store (v0–v3 đã xong, gồm OCR, tìm theo ý nghĩa, hỏi đáp, thẻ ôn tập, tiếng Anh và embedding chạy trên máy).
+![Đọc PDF trong ReadFocus, mục lục tự lập ở thanh bên](store/screenshots/vi/01-reading-toc.png)
+
+> Chưa có trên Chrome Web Store nên không có bản demo mở ngay. Muốn dùng thử, làm theo mục [Cài đặt](#cài-đặt), mất vài phút.
+
+| Tìm trong tài liệu | Chế độ tập trung |
+|---|---|
+| ![Kết quả tìm kiếm được tô vàng trên trang](store/screenshots/vi/02-search.png) | ![Trang mờ đi, chỉ dòng đang đọc sáng](store/screenshots/vi/04-focus-mode.png) |
 
 ## Tính năng
 
