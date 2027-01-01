@@ -127,6 +127,7 @@ export function Sidebar({
   onSelectResult,
 }: SidebarProps) {
   const [tab, setTab] = useState<SidebarTab>('toc');
+  const [openAi, setOpenAi] = useState(false);
   const [search, setSearch] = useState<SearchState>(EMPTY_SEARCH);
   const [tocView, setTocView] = useState<TocView>(() =>
     readLocal(TOC_VIEW_KEY) === 'pages' ? 'pages' : 'outline',
@@ -151,6 +152,11 @@ export function Sidebar({
     () => setSearch((current) => ({ ...EMPTY_SEARCH, ignoreDiacritics: current.ignoreDiacritics })),
     [doc],
   );
+
+  const openAiSettings = () => {
+    setOpenAi(true);
+    setTab('settings');
+  };
 
   const changeTocView = (view: TocView) => {
     setTocView(view);
@@ -242,7 +248,10 @@ export function Sidebar({
             aria-selected={tab === id}
             tabIndex={tab === id ? 0 : -1}
             class={`sidebar__tab${tab === id ? ' sidebar__tab--active' : ''}`}
-            onClick={() => setTab(id)}
+            onClick={() => {
+              setOpenAi(false);
+              setTab(id);
+            }}
           >
             {tabLabel(id)}
           </button>
@@ -346,15 +355,15 @@ export function Sidebar({
         </div>
       ) : tab === 'summary' ? (
         <div class="sidebar__panel" role="tabpanel" aria-label={t.summaryTab}>
-          <SummaryPanel {...summary} onOpenSettings={() => setTab('settings')} />
+          <SummaryPanel {...summary} onOpenSettings={openAiSettings} />
         </div>
       ) : tab === 'ask' ? (
         <div class="sidebar__panel" role="tabpanel" aria-label={t.askTab}>
-          <AskPanel {...askPanel} onOpenSettings={() => setTab('settings')} />
+          <AskPanel {...askPanel} onOpenSettings={openAiSettings} />
         </div>
       ) : tab === 'flash' ? (
         <div class="sidebar__panel" role="tabpanel" aria-label={t.flashTab}>
-          <FlashcardPanel {...flashPanel} onOpenSettings={() => setTab('settings')} />
+          <FlashcardPanel {...flashPanel} onOpenSettings={openAiSettings} />
         </div>
       ) : tab === 'notes' ? (
         <div class="sidebar__panel" role="tabpanel" aria-label={t.notesTab}>
@@ -378,7 +387,7 @@ export function Sidebar({
         </div>
       ) : (
         <div class="sidebar__panel" role="tabpanel" aria-label={t.settingsTab}>
-          <SettingsPanel {...settings} />
+          <SettingsPanel {...settings} openAi={openAi} />
         </div>
       )}
     </aside>

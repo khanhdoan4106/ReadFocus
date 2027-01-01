@@ -31,12 +31,13 @@ Reading
 • Time left in the section and in the document, based on your own reading speed
 • Search with Vietnamese-aware matching: "chuong" finds "chương"
 • Remembers the page you were on in each document
+• Read aloud: highlights the sentence being read, turns pages by itself, adjustable speed. Uses only voices installed on your computer
 • Light, dark or system theme; English or Vietnamese interface
 
 Staying focused
 • Read-a-chapter timer and Pomodoro sessions with a notification when time is up
 • Focus mode: the page is dimmed except for a bright band that follows your mouse or the ↑ ↓ keys
-• Daily minutes and pages, kept on your computer
+• Daily minutes and pages, a reading streak and an optional daily goal, kept on your computer
 
 Scanned PDFs
 • Text recognition (OCR) for Vietnamese and English that runs on your computer, so scanned pages become searchable. Recognized text can be wrong; pages carry an "OCR" label.

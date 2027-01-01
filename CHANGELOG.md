@@ -4,6 +4,20 @@
 
 ## [Unreleased]
 
+### Thêm (v8)
+- Đọc thành tiếng (phím `R` hoặc nút loa): đọc từng câu từ đoạn đang chọn hoặc đầu trang, tô câu đang đọc và tự sang trang; đổi được tốc độ và giọng. Chỉ dùng giọng cài trên máy, nội dung không gửi đi đâu.
+- Thống kê đọc trong tab Tập trung có chuỗi ngày đọc liên tiếp, biểu đồ 7 ngày và mục tiêu phút mỗi ngày (tuỳ chọn, chỉ lưu trên máy).
+
+### Đổi (v8)
+- Tab Cài đặt gập theo mục, chỉ Ngôn ngữ và Giao diện mở sẵn; bấm "Mở cài đặt" từ tab khác thì phần AI tự mở.
+- Lời giải thích trong tab Tập trung, Thẻ ôn tập và phần màu trang PDF nằm sau nút "?". Các lời báo nội dung nào được gửi đi vẫn luôn hiện.
+- Tám tab của thanh bên xếp thành bốn cột thẳng hàng.
+
+### Sửa (v8)
+- "7 ngày qua" cộng cả những ngày đọc từ nhiều tuần trước; nay chỉ tính đúng 7 ngày theo lịch.
+- Mở hai tab ReadFocus cùng lúc có thể làm mất phút đọc của một tab.
+- Script chụp ảnh cửa hàng dừng giữa chừng vì tên nút và chữ trong tài liệu mẫu bị trùng.
+
 ### Đổi (v7)
 - `Space` / `Shift + Space` cuộn xuống/lên một màn hình như các trình đọc PDF khác; bắt đầu/tạm dừng hẹn giờ chuyển sang phím `P`.
 

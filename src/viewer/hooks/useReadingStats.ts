@@ -7,8 +7,14 @@ import {
   type StateUpdater,
 } from 'preact/hooks';
 import { addReadingSample, MAX_ACTIVE_GAP_MS, type ReadingSpeed } from '../../core/reading-time';
-import { emptyDayStats, type DayStats } from '../../core/stats';
-import { addDailyReading, loadDayStats, loadRecentStats } from '../../storage/db';
+import { emptyDayStats, sanitizeDailyGoal, type DayStats } from '../../core/stats';
+import {
+  addDailyReading,
+  loadAllStats,
+  loadDayStats,
+  loadSetting,
+  saveSetting,
+} from '../../storage/db';
 
 type Input = {
   /** Có tài liệu đang mở và đọc được. */
@@ -20,7 +26,7 @@ type Input = {
 
 export function useReadingStats({ ready, pageNumber, pageWords, setSpeed }: Input) {
   const [todayStats, setTodayStats] = useState<DayStats>(() => emptyDayStats());
-  const [recentStats, setRecentStats] = useState<DayStats[]>([]);
+  const [allStats, setAllStats] = useState<DayStats[]>([]);
   // Đồng hồ đọc: thời gian đang đọc trang hiện tại, chỉ cộng khi tab hiển thị.
   const clockRef = useRef<{ page: number; activeMs: number; lastTick: number | null }>({
     page: 1,
@@ -29,10 +35,23 @@ export function useReadingStats({ ready, pageNumber, pageWords, setSpeed }: Inpu
   });
   // Số phút/trang đã đọc chờ ghi vào thống kê ngày.
   const statsPendingRef = useRef({ minutes: 0, pages: 0 });
+
+  const [dailyGoal, setDailyGoal] = useState(0);
+  useEffect(() => {
+    void loadSetting<unknown>('dailyGoalMinutes').then((value) => {
+      setDailyGoal(sanitizeDailyGoal(value));
+    });
+  }, []);
+  const changeDailyGoal = useCallback((value: number) => {
+    const goal = sanitizeDailyGoal(value);
+    setDailyGoal(goal);
+    void saveSetting('dailyGoalMinutes', goal);
+  }, []);
+
   const refreshStats = useCallback(async () => {
-    const [today, recent] = await Promise.all([loadDayStats(), loadRecentStats(7)]);
+    const [today, all] = await Promise.all([loadDayStats(), loadAllStats()]);
     setTodayStats(today);
-    setRecentStats(recent);
+    setAllStats(all);
   }, []);
 
   const flushStats = useCallback(async () => {
@@ -41,7 +60,7 @@ export function useReadingStats({ ready, pageNumber, pageWords, setSpeed }: Inpu
     statsPendingRef.current = { minutes: 0, pages: 0 };
     const today = await addDailyReading(pending.minutes, pending.pages);
     setTodayStats(today);
-    setRecentStats(await loadRecentStats(7));
+    setAllStats(await loadAllStats());
   }, []);
 
   useEffect(() => {
@@ -125,8 +144,8 @@ export function useReadingStats({ ready, pageNumber, pageWords, setSpeed }: Inpu
   const reset = useCallback(() => {
     statsPendingRef.current = { minutes: 0, pages: 0 };
     setTodayStats(emptyDayStats());
-    setRecentStats([]);
+    setAllStats([]);
   }, []);
 
-  return { today: todayStats, recent: recentStats, restartClock, reset };
+  return { today: todayStats, days: allStats, dailyGoal, changeDailyGoal, restartClock, reset };
 }

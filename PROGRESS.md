@@ -3,11 +3,15 @@
 Thư mục làm việc chuẩn là `C:\dev\readfocus\readfocus`. Không làm việc trong OneDrive.
 
 ## Trạng thái
-- Nhánh hiện tại: `fix/v7-qa-polish` (v7), tạo từ `main` ed3b715 (sau PR #25 v6), đã mở PR
-- Task đang làm: T46–T49 xong; PR v7 chờ người dùng thử tay và merge
-- Bước tiếp theo chính xác: DỪNG chờ người dùng thử tay (mục "Cần người dùng thử thủ công", phần v7) và merge PR v7. Không còn task mở trong PLAN.
+- Nhánh hiện tại: `fix/flaky-viewer-tests`, tạo từ `main` 1fd3a4d (sau PR #26 v7)
+- Task đang làm: T50–T52 xong, đã mở PR
+- Bước tiếp theo chính xác: DỪNG chờ người dùng thử tay (mục "Cần người dùng thử thủ công"). Không còn task mở trong PLAN.
 
 ## Đã hoàn thành
+- [x] v8 (T50–T52, nhánh `fix/flaky-viewer-tests`): 898 test (thêm `tests/app/viewer-stats`, `speech`, `tests/app/viewer-read-aloud`, mở rộng `stats`); typecheck, lint, test, build, package pass.
+  - T50: `tests/app/viewer-tools` có lúc trượt khi chạy cả bộ vì `findBy*` chỉ chờ 1 giây trong khi máy bận; `tests/setup.ts` đặt `asyncUtilTimeout` 5 giây, `testTimeout` 15 giây.
+  - T51: `loadRecentStats(7)` lấy 7 bản ghi mới nhất chứ không phải 7 ngày theo lịch, thay bằng `loadAllStats` + `lastSevenDays`; `addDailyReading` đọc và ghi trong một transaction; thêm `readingStreak`, mục tiêu ngày (`settings` khoá `dailyGoalMinutes`, 0 là tắt) và biểu đồ tuần trong `FocusPanel`.
+  - T52: đọc thành tiếng bằng `speechSynthesis`, chỉ dùng giọng `localService`. Mỗi câu là một utterance nên tạm dừng là huỷ rồi đọc lại câu đó (`pause()` của Chrome không ổn định). Chưa nghe thử bằng tai; phần tô câu, lật trang và thanh điều khiển đã xem trên bản build. Trang OCR đọc được nhưng không tô câu vì không có text layer.
 - [x] v7 (T46–T49, nhánh `fix/v7-qa-polish`) — thử tay bằng Chrome for Testing nạp `dist/` (Playwright, script tạm ngoài repo) với PDF 180 trang có outline tự tạo, PDF khoá bằng `qpdf --encrypt` và cửa sổ 760 px. Lỗi thấy được và đã sửa: chọn kết quả tìm chỉ về đầu trang; dấu cách gõ ngay sau Ctrl+F bật Pomodoro (ô tìm nhận focus trong `useEffect`, sau lần vẽ); tài liệu dài hỏi lại khoảng trang mỗi lần mở và tab Tìm kiếm báo "Đang chuẩn bị…" mãi; "0 phút" trong mục lục; ghi chú trang rỗng sau N + Esc; nút chế độ tập trung che thanh công cụ; nền mờ cửa sổ hẹp không hiện (thứ tự CSS). Test: `index-range`, `pickFocusSpan`, `tests/app/viewer-tools` (cửa sổ hẹp, mật khẩu, nhớ khoảng trang), `viewer-annotations` (ghi chú rỗng), `viewer-core` (P/Space). Typecheck, lint, test, build, package pass.
 - [x] v6 (T42–T45, nhánh `feat/v6-reader-tools`) — 863 test (thêm `tests/app/viewer-tools`, mở rộng `search`, `pagination`); typecheck, lint, test, build, package pass.
   - T42: `stepResult` và `order: 'document'` trong `src/core/search.ts`; `SearchState` nâng lên `Sidebar` (giữ từ khoá khi đổi tab, reset khi đổi tài liệu); `SearchRequest {id, query}` thay cho bộ đếm; Ctrl/⌘ + F trong `useShortcuts` chạy cả khi đang gõ ô khác (trừ khi có hộp thoại).

@@ -12,7 +12,7 @@ Khi bạn mở một tài liệu, ReadFocus lưu vào IndexedDB của extension 
 - mục lục và chỉ mục tìm kiếm;
 - trang đang đọc và thời gian đã đọc;
 - thống kê số phút, số trang theo ngày;
-- cài đặt như giao diện, màu trang PDF, tốc độ đọc, Pomodoro và chiều cao dải sáng;
+- cài đặt như giao diện, màu trang PDF, tốc độ đọc, Pomodoro, chiều cao dải sáng, mục tiêu phút mỗi ngày, giọng và tốc độ đọc thành tiếng;
 - bản tóm tắt AI đã tạo (cache, kèm nhà cung cấp và model đã dùng), nếu bạn từng tóm tắt;
 - vector tìm theo ý nghĩa, lịch sử hỏi đáp và thẻ ôn tập (kèm hộp và ngày ôn) của từng tài liệu, nếu bạn từng dùng các tính năng đó;
 - ghi chú và highlight bạn tự tạo (store `annotations`): vị trí, đoạn chữ được tô, màu và nội dung ghi chú, nếu bạn từng dùng.
@@ -28,6 +28,7 @@ Tài liệu gốc không bị sửa và không bị sao chép ra khỏi máy.
 
 - Không có máy chủ của ReadFocus.
 - Không gửi nội dung PDF, văn bản trích, mục lục, từ khoá tìm kiếm hay thống kê đọc tới bất kỳ đâu.
+- **Đọc thành tiếng** chỉ dùng giọng cài trên máy. Giọng cần gửi chữ lên máy chủ bị ẩn khỏi danh sách.
 - Không có mã theo dõi, không có mã tải từ xa; mọi thư viện được đóng gói sẵn trong extension.
 
 ## PDF mở từ web

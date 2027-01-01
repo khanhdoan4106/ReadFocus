@@ -54,7 +54,6 @@ export function HomeScreen({ onChooseFile, onOpenRecent, showToast }: Props) {
           <IconFolder />
           <span>{t.chooseFile}</span>
         </button>
-        <p class="empty__drop">{t.dropHint}</p>
       </div>
 
       {items !== null && items.length > 0 && (

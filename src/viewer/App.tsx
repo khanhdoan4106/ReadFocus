@@ -15,6 +15,7 @@ import { useLocalModel } from './hooks/useLocalModel';
 import { useProgressSync } from './hooks/useProgressSync';
 import { useExtraction } from './hooks/useExtraction';
 import { useFocusTimer } from './hooks/useFocusTimer';
+import { useReadAloud } from './hooks/useReadAloud';
 import { useReadingStats } from './hooks/useReadingStats';
 import { useOcr } from './hooks/useOcr';
 import { useRunScope } from './hooks/useRunScope';
@@ -28,6 +29,7 @@ import { resolveDestination } from './extract';
 import type { RecentItem } from '../core/recent';
 import type { DocumentSource } from '../storage/db';
 import { NoticeBar } from './NoticeBar';
+import { ReadAloudBar } from './ReadAloudBar';
 import { Toolbar } from './Toolbar';
 import { AnnotationOverlays } from './AnnotationOverlays';
 import { SyncNoticeBar } from './SyncNoticeBar';
@@ -241,6 +243,14 @@ export function App() {
     goToPage: jumpToPage,
   });
   const annotations = useAnnotations({ docId, pages: extractedPages });
+  const readAloud = useReadAloud({
+    docId,
+    texts: annotations.textByPage,
+    totalPages,
+    pageNumberRef,
+    goToPage,
+    showToast: setToast,
+  });
   const [flashId, setFlashId] = useState<string | null>(null);
   const annotationUi = useAnnotationUi({
     api: annotations,
@@ -358,6 +368,7 @@ export function App() {
     goToPage,
     toggleFocusMode,
     toggleTimer,
+    onReadAloud: readAloud.toggle,
     moveBand,
     onOpenSearch: () => handleOpenSearch(),
     onToggleSidebar: handleToggleSidebar,
@@ -409,6 +420,7 @@ export function App() {
         sidebarOpen={sidebarOpen}
         areaMode={annotationUi.areaMode}
         focusMode={focusMode}
+        readingAloud={readAloud.status !== 'idle'}
         backPage={backPage}
         inputRef={inputRef}
         onOpenFile={(file) => void handleFile(file)}
@@ -426,6 +438,7 @@ export function App() {
         onToggleSidebar={handleToggleSidebar}
         onToggleAreaMode={annotationUi.toggleAreaMode}
         onToggleFocusMode={toggleFocusMode}
+        onReadAloud={readAloud.status === 'idle' ? readAloud.toggle : readAloud.stop}
         onShowShortcuts={() => setShortcutsOpen(true)}
       />
 
@@ -507,6 +520,7 @@ export function App() {
               reflow={reflowByPage}
               onReflow={handleReflow}
               onReflowFailed={handleReflowFailed}
+              speech={readAloud.position}
               onDrawArea={annotationUi.addAreaNote}
               onOpenAnnotation={annotationUi.openPopover}
               scrollerRef={contentRef}
@@ -571,6 +585,8 @@ export function App() {
           onExit={toggleFocusMode}
         />
       )}
+
+      <ReadAloudBar api={readAloud} />
 
       <AnnotationOverlays
         ui={annotationUi}

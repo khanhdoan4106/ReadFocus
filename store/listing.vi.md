@@ -27,12 +27,13 @@ ReadFocus là trình đọc PDF cho sách, bài báo và slide bài giảng. Nó
 • Thời gian còn lại của mục và của cả tài liệu, tính theo tốc độ đọc của bạn
 • Tìm kiếm hiểu tiếng Việt: gõ "chuong" vẫn thấy "chương"
 • Nhớ trang bạn đang đọc ở từng tài liệu
+• Đọc thành tiếng: tô câu đang đọc, tự sang trang, chỉnh được tốc độ. Chỉ dùng giọng cài trên máy bạn
 • Giao diện sáng, tối hoặc theo hệ thống; tiếng Việt hoặc English
 
 Giữ tập trung
 • Hẹn giờ đọc theo chương và Pomodoro, có thông báo khi hết giờ
 • Chế độ tập trung: làm mờ trang, chỉ giữ một dải sáng đi theo chuột hoặc phím ↑ ↓
-• Thống kê phút và trang đọc mỗi ngày, lưu ngay trên máy
+• Thống kê phút và trang đọc mỗi ngày, chuỗi ngày đọc và mục tiêu tự đặt, lưu ngay trên máy
 
 PDF scan
 • Nhận dạng chữ (OCR) tiếng Việt và tiếng Anh chạy ngay trên máy, để trang scan tìm kiếm được. Chữ nhận dạng có thể sai; trang có nhãn "OCR".

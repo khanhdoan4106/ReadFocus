@@ -12,6 +12,8 @@ type Input = {
   goToPage: (page: number) => void;
   toggleFocusMode: () => void;
   toggleTimer: () => void;
+  /** Phím R: đọc thành tiếng, tạm dừng, đọc tiếp. */
+  onReadAloud: () => void;
   moveBand: (delta: number) => void;
   /** Mở thanh bên và đưa focus vào ô tìm kiếm. */
   onOpenSearch: () => void;
@@ -44,6 +46,7 @@ export function useShortcuts({
   goToPage,
   toggleFocusMode,
   toggleTimer,
+  onReadAloud,
   moveBand,
   onOpenSearch,
   onToggleSidebar,
@@ -151,6 +154,9 @@ export function useShortcuts({
       } else if (event.key === 'p' || event.key === 'P') {
         event.preventDefault();
         toggleTimer();
+      } else if (event.key === 'r' || event.key === 'R') {
+        event.preventDefault();
+        onReadAloud();
       } else if (event.key === ' ') {
         // Space cuộn một màn hình như mọi trình đọc PDF (Shift + Space cuộn lên). Để nút hoặc
         // liên kết đang có focus tự xử lý Space.
@@ -203,5 +209,6 @@ export function useShortcuts({
     ready,
     toggleFocusMode,
     toggleTimer,
+    onReadAloud,
   ]);
 }

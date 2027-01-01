@@ -455,3 +455,9 @@ Thử tay bằng Chrome nạp `dist/` trên PDF 180 trang có outline, PDF có m
 - [x] **T47** Phím tắt: `Space`/`Shift + Space` cuộn một màn hình; hẹn giờ chuyển sang `P` (trước đây gõ dấu cách để cuộn lại vô tình bật Pomodoro).
 - [x] **T48** Tài liệu dài: nhớ khoảng trang đã lập chỉ mục của từng tài liệu (trường `indexRange` của store `documents`), mở lại tự lập chỉ mục; khoảng gợi ý lần đầu nằm quanh trang đang đọc (`src/core/index-range.ts`); tab Tìm kiếm nói rõ đang tìm trong trang nào, có "Đổi khoảng trang"; khi chưa chọn khoảng thì hướng dẫn thay vì "Đang chuẩn bị…".
 - [x] **T49** Làm mượt: mục lục không còn hiện "0 phút" trước khi lập chỉ mục; màn hình mật khẩu có tiêu đề riêng và tên file; cửa sổ hẹp có nền mờ (bấm để đóng thanh bên) và thanh bên tự đóng sau khi chọn mục lục/hình thu nhỏ/ghi chú; nút điều khiển chế độ tập trung chuyển xuống góc dưới phải, không che thanh công cụ; ghi chú trang tạo bằng N mà đóng khi chưa gõ gì thì không để lại mục rỗng; nút Mở PDF có nhãn khi chỉ còn icon.
+
+## v8 — Test ổn định, thống kê đọc và đọc thành tiếng (nhánh `fix/flaky-viewer-tests`)
+
+- [x] **T50** Test viewer không còn trượt ngẫu nhiên khi chạy cả bộ (`tests/setup.ts`).
+- [x] **T51** Thống kê đọc: "7 ngày qua" tính theo lịch; hai tab không ghi đè nhau; chuỗi ngày đọc, biểu đồ 7 ngày, mục tiêu phút mỗi ngày.
+- [x] **T52** Đọc thành tiếng bằng Web Speech API: tách câu (`src/core/speech.ts`), đọc lần lượt và tự sang trang (`useReadAloud`), tô câu đang đọc bằng `reflowRects`, thanh điều khiển nổi. Chỉ nhận giọng có `localService`, vì các giọng còn lại của Chrome gửi chữ lên máy chủ. Không thêm quyền, không thêm dependency.

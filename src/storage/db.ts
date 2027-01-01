@@ -390,27 +390,29 @@ export async function addDailyReading(
   pages: number,
   date = localDateKey(),
 ): Promise<DayStats> {
-  const current = await loadDayStats(date);
-  const next = addReading(current, minutes, pages);
   try {
     const db = await getDb();
-    await db.put('stats', next);
+    // Đọc và ghi trong một transaction để hai tab đang mở không ghi đè số phút của nhau.
+    const tx = db.transaction('stats', 'readwrite');
+    const current = sanitizeDayStats(await tx.store.get(date)) ?? emptyDayStats(date);
+    const next = addReading(current, minutes, pages);
+    await tx.store.put(next);
+    await tx.done;
+    return next;
   } catch {
     // Không lưu được thống kê thì vẫn cho người dùng đọc tiếp.
+    return addReading(emptyDayStats(date), minutes, pages);
   }
-  return next;
 }
 
-/** Các ngày có thống kê, mới nhất trước, dùng cho phần tổng kết trong tab Tập trung. */
-export async function loadRecentStats(limit = 7): Promise<DayStats[]> {
+/** Mọi ngày có thống kê (mỗi ngày một bản ghi nhỏ), dùng cho tab Tập trung. */
+export async function loadAllStats(): Promise<DayStats[]> {
   try {
     const db = await getDb();
     const all = await db.getAll('stats');
     return all
       .map((value) => sanitizeDayStats(value))
-      .filter((value): value is DayStats => value !== null)
-      .sort((a, b) => b.date.localeCompare(a.date))
-      .slice(0, Math.max(limit, 0));
+      .filter((value): value is DayStats => value !== null);
   } catch {
     return [];
   }

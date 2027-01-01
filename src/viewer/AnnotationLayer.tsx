@@ -12,7 +12,7 @@ type Props = {
   onOpen: (id: string, x: number, y: number) => void;
 };
 
-function style(rect: Rect) {
+export function rectStyle(rect: Rect) {
   return {
     left: `${rect.x * 100}%`,
     top: `${rect.y * 100}%`,
@@ -76,7 +76,7 @@ export function AnnotationLayer({ annotations, areaMode, flashId, onDrawArea, on
                   ? t.annotTextAria(t.annotColors[annotation.color], annotation.anchor.quote)
                   : t.annotAreaAria(t.annotColors[annotation.color])
               }
-              style={style(rect)}
+              style={rectStyle(rect)}
             />
           )),
         )}
@@ -129,7 +129,7 @@ export function AnnotationLayer({ annotations, areaMode, flashId, onDrawArea, on
             setCurrent(null);
           }}
         >
-          {preview && <div class="annot-rect annot-rect--preview" style={style(preview)} />}
+          {preview && <div class="annot-rect annot-rect--preview" style={rectStyle(preview)} />}
         </div>
       )}
     </>

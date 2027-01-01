@@ -7,6 +7,7 @@ import type { ProviderId } from '../core/llm/types';
 import type { PageTheme, ThemePreference } from '../core/theme';
 import { t, type LanguagePreference } from '../i18n';
 import { Dialog } from './Dialog';
+import { Explain, Fold } from './Explain';
 import type { LocalModelApi } from './hooks/useLocalModel';
 import type { ProgressSyncApi } from './hooks/useProgressSync';
 
@@ -50,6 +51,8 @@ export type SettingsPanelProps = {
   onDeleteDocument: () => void;
   /** `includeNotes`: xoá cả ghi chú và highlight (mặc định tắt, có xác nhận lần hai). */
   onDeleteAll: (includeNotes: boolean) => void;
+  /** Mở sẵn phần AI khi tới đây từ nút "Mở cài đặt" của tab khác. */
+  openAi?: boolean;
 };
 
 function languageOptions(): ReadonlyArray<{ value: LanguagePreference; label: string }> {
@@ -187,6 +190,7 @@ export function SettingsPanel({
   documentName,
   onDeleteDocument,
   onDeleteAll,
+  openAi = false,
 }: SettingsPanelProps) {
   const aiDisabled = !ai.supported;
   const [includeNotes, setIncludeNotes] = useState(false);
@@ -229,9 +233,11 @@ export function SettingsPanel({
             </label>
           ))}
         </div>
-        <h4 class="settings-card__subtitle" id="readfocus-page-theme">
-          {t.pageThemeTitle}
-        </h4>
+        <Explain text={t.pageThemeHint}>
+          <h4 class="settings-card__subtitle" id="readfocus-page-theme">
+            {t.pageThemeTitle}
+          </h4>
+        </Explain>
         <div class="settings-options" role="radiogroup" aria-labelledby="readfocus-page-theme">
           {pageThemeOptions().map((option) => (
             <label class="settings-radio" key={option.value}>
@@ -246,11 +252,9 @@ export function SettingsPanel({
             </label>
           ))}
         </div>
-        <p class="settings-card__hint">{t.pageThemeHint}</p>
       </section>
 
-      <section class="settings-card">
-        <h3 class="settings-card__title">{t.aiTitle}</h3>
+      <Fold title={t.aiTitle} open={openAi}>
         <p class="settings-card__hint">{t.aiHint}</p>
 
         <label class="settings-field settings-field--stack">
@@ -279,44 +283,6 @@ export function SettingsPanel({
           />
         </label>
         <p class="settings-card__hint">{t.aiModelHint}</p>
-
-        <div class="settings-options" role="radiogroup" aria-label={t.aiEmbedSourceLabel}>
-          {(['provider', 'local'] as const).map((value) => (
-            <label class="settings-radio" key={value}>
-              <input
-                type="radio"
-                name="readfocus-embed-source"
-                value={value}
-                checked={ai.settings.embedSource === value}
-                disabled={aiDisabled}
-                onChange={() => ai.onChangeEmbedSource(value)}
-              />
-              <span>{value === 'provider' ? t.aiEmbedSourceProvider : t.aiEmbedSourceLocal}</span>
-            </label>
-          ))}
-        </div>
-        <p class="settings-card__hint">{t.aiEmbedSourceHint}</p>
-
-        {ai.settings.embedSource === 'local' ? (
-          <LocalModelBlock model={ai.localModel} />
-        ) : providerId === 'anthropic' ? (
-          <p class="settings-card__hint">{t.aiEmbedUnsupported}</p>
-        ) : (
-          <>
-            <label class="settings-field settings-field--stack">
-              <span>{t.aiEmbedModelLabel}</span>
-              <input
-                type="text"
-                value={ai.settings.embedModel}
-                placeholder={EMBED_DEFAULT_MODELS[providerId]}
-                disabled={aiDisabled}
-                spellcheck={false}
-                onInput={(event) => ai.onChangeEmbedModel(event.currentTarget.value)}
-              />
-            </label>
-            <p class="settings-card__hint">{t.aiEmbedModelHint}</p>
-          </>
-        )}
 
         {providerId === 'openai-compatible' && (
           <>
@@ -410,6 +376,46 @@ export function SettingsPanel({
           ))}
         </div>
 
+        <Fold nested title={t.aiEmbedTitle}>
+          <div class="settings-options" role="radiogroup" aria-label={t.aiEmbedSourceLabel}>
+            {(['provider', 'local'] as const).map((value) => (
+              <label class="settings-radio" key={value}>
+                <input
+                  type="radio"
+                  name="readfocus-embed-source"
+                  value={value}
+                  checked={ai.settings.embedSource === value}
+                  disabled={aiDisabled}
+                  onChange={() => ai.onChangeEmbedSource(value)}
+                />
+                <span>{value === 'provider' ? t.aiEmbedSourceProvider : t.aiEmbedSourceLocal}</span>
+              </label>
+            ))}
+          </div>
+          <p class="settings-card__hint">{t.aiEmbedSourceHint}</p>
+
+          {ai.settings.embedSource === 'local' ? (
+            <LocalModelBlock model={ai.localModel} />
+          ) : providerId === 'anthropic' ? (
+            <p class="settings-card__hint">{t.aiEmbedUnsupported}</p>
+          ) : (
+            <>
+              <label class="settings-field settings-field--stack">
+                <span>{t.aiEmbedModelLabel}</span>
+                <input
+                  type="text"
+                  value={ai.settings.embedModel}
+                  placeholder={EMBED_DEFAULT_MODELS[providerId]}
+                  disabled={aiDisabled}
+                  spellcheck={false}
+                  onInput={(event) => ai.onChangeEmbedModel(event.currentTarget.value)}
+                />
+              </label>
+              <p class="settings-card__hint">{t.aiEmbedModelHint}</p>
+            </>
+          )}
+        </Fold>
+
         <div class="settings-actions">
           <button
             type="button"
@@ -431,10 +437,9 @@ export function SettingsPanel({
           </p>
         )}
         {aiDisabled && <p class="settings-card__hint">{t.aiUnsupported}</p>}
-      </section>
+      </Fold>
 
-      <section class="settings-card">
-        <h3 class="settings-card__title">{t.readingSpeedTitle}</h3>
+      <Fold title={t.readingSpeedTitle}>
         <label class="settings-field">
           <span>{t.readingSpeedLabel}</span>
           <input
@@ -450,10 +455,9 @@ export function SettingsPanel({
           />
         </label>
         <p class="settings-card__hint">{t.readingSpeedHint}</p>
-      </section>
+      </Fold>
 
-      <section class="settings-card">
-        <h3 class="settings-card__title">{t.autoOpenPdfTitle}</h3>
+      <Fold title={t.autoOpenPdfTitle}>
         <label class="settings-switch">
           <input
             type="checkbox"
@@ -467,11 +471,10 @@ export function SettingsPanel({
         <p class="settings-card__hint">{t.autoOpenPdfHint}</p>
         <p class="settings-card__hint">{t.autoOpenPdfFileHint}</p>
         {!autoOpenSupported && <p class="settings-card__hint">{t.autoOpenPdfUnsupported}</p>}
-      </section>
+      </Fold>
 
       {sync.supported && (
-        <section class="settings-card">
-          <h3 class="settings-card__title">{t.syncTitle}</h3>
+        <Fold title={t.syncTitle}>
           <label class="settings-radio">
             <input
               type="checkbox"
@@ -527,11 +530,10 @@ export function SettingsPanel({
               </div>
             </Dialog>
           )}
-        </section>
+        </Fold>
       )}
 
-      <section class="settings-card">
-        <h3 class="settings-card__title">{t.dataTitle}</h3>
+      <Fold title={t.dataTitle}>
         <p class="settings-card__hint">{t.dataHint}</p>
         {documentName !== null && (
           <button type="button" class="settings-button" onClick={onDeleteDocument}>
@@ -554,10 +556,9 @@ export function SettingsPanel({
         >
           {t.deleteAll}
         </button>
-      </section>
+      </Fold>
 
-      <section class="settings-card">
-        <h3 class="settings-card__title">{t.shortcutsTitle}</h3>
+      <Fold title={t.shortcutsTitle}>
         <dl class="settings-shortcuts">
           {t.shortcuts.map((shortcut) => (
             <div class="settings-shortcuts__row" key={shortcut.keys}>
@@ -568,7 +569,7 @@ export function SettingsPanel({
             </div>
           ))}
         </dl>
-      </section>
+      </Fold>
     </div>
   );
 }

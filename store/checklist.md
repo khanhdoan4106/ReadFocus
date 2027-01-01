@@ -16,7 +16,7 @@ Nothing below has been done or uploaded. These are the steps only you can do.
 - [ ] Package: upload the release zip.
 - [ ] Store listing: paste text from `listing.en.md` (default) and add the Vietnamese localization from `listing.vi.md`.
 - [ ] Graphic assets: the 128×128 store icon comes from the package (`public/icons/icon-128.png`); upload `store/screenshots/en/*.png` and `vi/*.png` (1280×800, at least 1, up to 5 per language).
-- [ ] Optional graphics not made yet: small promo tile 440×280, marquee 1400×560. Without the small tile the listing is shown after those that have one.
+- [ ] Small promo tile: `store/promo/tile-440x280.png`; marquee (optional): `store/promo/marquee-1400x560.png`. Both come from `npm run promo`.
 - [ ] Category: choose Productivity (check the sub-category names in the dropdown).
 - [ ] Privacy practices: single purpose and permission justifications from `permissions.md`; remote code = No; data-usage ticks and certifications from `data-usage.md`; privacy policy URL.
 - [ ] Distribution: visibility and regions as you prefer. The account contact email and its verification are done in the Dashboard.

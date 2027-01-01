@@ -11,7 +11,6 @@ export const en: Messages = {
 
   openFile: 'Open PDF',
   chooseFile: 'Choose a PDF',
-  dropHint: 'Drag and drop a PDF here',
   dropActive: 'Drop to open',
 
   loading: 'Opening document…',
@@ -229,6 +228,9 @@ export const en: Messages = {
     'Only changes how pages look on screen; the file is not modified. Night inverts images too.',
 
   aiTitle: 'AI summaries',
+  explainLabel: 'Explain',
+  aiEmbedTitle: 'Search by meaning',
+  flashCreateTitle: 'Create cards',
   aiHint:
     'AI is optional. ReadFocus only sends content when you click Test connection or Summarize, and sends it straight to the provider you choose — there is no server in between.',
   aiProviderLabel: 'Provider',
@@ -454,6 +456,7 @@ export const en: Messages = {
     { keys: 'N', label: 'Add a note to the current page' },
     { keys: 'Space  Shift + Space', label: 'Scroll down, scroll up one screen' },
     { keys: 'P', label: 'Start or pause the timer' },
+    { keys: 'R', label: 'Read aloud, pause, resume' },
     { keys: 'Esc', label: 'Leave focus mode' },
     { keys: '?', label: 'Show keyboard shortcuts' },
   ],
@@ -594,6 +597,30 @@ export const en: Messages = {
   statsRecent: 'Last 7 days',
   statsSummary: (minutes: number, pages: number) =>
     `${minutes} min · ${pages} ${pages === 1 ? 'page' : 'pages'}`,
+  readAloud: 'Read aloud',
+  readAloudHint: 'Read aloud from the selection or the top of the page',
+  readAloudPrevious: 'Previous sentence',
+  readAloudNext: 'Next sentence',
+  readAloudPause: 'Pause reading',
+  readAloudResume: 'Resume reading',
+  readAloudStop: 'Stop reading',
+  readAloudRate: 'Reading aloud speed',
+  readAloudVoice: 'Voice',
+  readAloudPage: (page: number) => `Page ${page}`,
+  readAloudFinished: 'Reached the end of the indexed text.',
+  readAloudFailed: 'This passage could not be read aloud. Try again or pick another voice.',
+  readAloudUnsupported: 'This browser cannot read aloud.',
+  readAloudNoText:
+    'There is no text to read yet. Wait for indexing to finish, or run text recognition if this is a scan.',
+  readAloudNoVoice: {
+    vi: 'This computer has no offline Vietnamese voice. On Windows: Settings → Time & language → Speech → Add voices, then restart Chrome.',
+    en: 'This computer has no offline English voice. On Windows: Settings → Time & language → Speech → Add voices, then restart Chrome.',
+  },
+  statsStreak: 'Reading streak',
+  statsStreakDays: (days: number) => `${days} ${days === 1 ? 'day' : 'days'} in a row`,
+  dailyGoalLabel: 'Daily goal (minutes, 0 for none)',
+  dailyGoalLeft: (minutes: number) => `${minutes} more min to reach today’s goal.`,
+  dailyGoalDone: 'Today’s goal reached.',
   statsEmpty: 'No reading data yet.',
 
   notifyChapterTitle: 'Chapter time is up',

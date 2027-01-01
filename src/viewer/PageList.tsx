@@ -22,6 +22,8 @@ type PageListProps = {
   reflow: ReadonlyMap<number, readonly { id: string; start: number; end: number }[]>;
   onReflow: (id: string, start: number, end: number, rects: Rect[]) => void;
   onReflowFailed: (id: string) => void;
+  /** Câu đang được đọc thành tiếng. */
+  speech: { page: number; start: number; end: number } | null;
   onDrawArea: (page: number, rect: Rect, x: number, y: number) => void;
   onOpenAnnotation: (id: string, x: number, y: number) => void;
   scrollerRef: RefObject<HTMLElement | null>;
@@ -52,6 +54,7 @@ export function PageList({
   reflow,
   onReflow,
   onReflowFailed,
+  speech,
   onDrawArea,
   onOpenAnnotation,
   scrollerRef,
@@ -138,6 +141,7 @@ export function PageList({
                 reflow={reflow.get(pageNumber)}
                 onReflow={onReflow}
                 onReflowFailed={onReflowFailed}
+                speech={speech?.page === pageNumber ? speech : null}
                 onDrawArea={onDrawArea}
                 onOpenAnnotation={onOpenAnnotation}
                 onMeasured={onMeasured}

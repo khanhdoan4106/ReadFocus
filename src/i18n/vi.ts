@@ -7,7 +7,6 @@ export const vi = {
 
   openFile: 'Mở PDF',
   chooseFile: 'Chọn file PDF',
-  dropHint: 'Kéo thả file PDF vào đây',
   dropActive: 'Thả file để mở',
 
   loading: 'Đang mở tài liệu…',
@@ -223,6 +222,9 @@ export const vi = {
     'Chỉ đổi cách hiển thị trên màn hình, không sửa file. Nền tối đảo màu cả hình ảnh.',
 
   aiTitle: 'Tóm tắt bằng AI',
+  explainLabel: 'Giải thích',
+  aiEmbedTitle: 'Tìm theo ý nghĩa',
+  flashCreateTitle: 'Tạo thẻ',
   aiHint:
     'AI là tuỳ chọn. ReadFocus chỉ gửi nội dung khi bạn bấm Kiểm tra kết nối hoặc Tóm tắt, và gửi thẳng tới nhà cung cấp bạn chọn — không qua máy chủ trung gian.',
   aiProviderLabel: 'Nhà cung cấp',
@@ -446,6 +448,7 @@ export const vi = {
     { keys: 'N', label: 'Thêm ghi chú cho trang đang đọc' },
     { keys: 'Space  Shift + Space', label: 'Cuộn xuống, cuộn lên một màn hình' },
     { keys: 'P', label: 'Bắt đầu hoặc tạm dừng hẹn giờ' },
+    { keys: 'R', label: 'Đọc thành tiếng, tạm dừng, đọc tiếp' },
     { keys: 'Esc', label: 'Thoát chế độ tập trung' },
     { keys: '?', label: 'Xem bảng phím tắt' },
   ],
@@ -581,6 +584,30 @@ export const vi = {
   statsToday: 'Hôm nay',
   statsRecent: '7 ngày qua',
   statsSummary: (minutes: number, pages: number) => `${minutes} phút · ${pages} trang`,
+  readAloud: 'Đọc thành tiếng',
+  readAloudHint: 'Đọc thành tiếng từ đoạn đang chọn hoặc đầu trang',
+  readAloudPrevious: 'Câu trước',
+  readAloudNext: 'Câu sau',
+  readAloudPause: 'Tạm dừng đọc',
+  readAloudResume: 'Đọc tiếp',
+  readAloudStop: 'Dừng đọc',
+  readAloudRate: 'Tốc độ đọc thành tiếng',
+  readAloudVoice: 'Giọng đọc',
+  readAloudPage: (page: number) => `Trang ${page}`,
+  readAloudFinished: 'Đã đọc hết phần văn bản đã lập chỉ mục.',
+  readAloudFailed: 'Máy không đọc được đoạn này. Thử lại hoặc chọn giọng khác.',
+  readAloudUnsupported: 'Trình duyệt này không hỗ trợ đọc thành tiếng.',
+  readAloudNoText:
+    'Chưa có văn bản để đọc. Chờ lập chỉ mục xong, hoặc chạy nhận dạng chữ nếu đây là bản scan.',
+  readAloudNoVoice: {
+    vi: 'Máy chưa có giọng tiếng Việt chạy offline. Trên Windows: Cài đặt → Thời gian và ngôn ngữ → Giọng nói → Thêm giọng nói, rồi mở lại Chrome.',
+    en: 'Máy chưa có giọng tiếng Anh chạy offline. Trên Windows: Cài đặt → Thời gian và ngôn ngữ → Giọng nói → Thêm giọng nói, rồi mở lại Chrome.',
+  },
+  statsStreak: 'Chuỗi ngày đọc',
+  statsStreakDays: (days: number) => `${days} ngày liên tiếp`,
+  dailyGoalLabel: 'Mục tiêu mỗi ngày (phút, 0 là không đặt)',
+  dailyGoalLeft: (minutes: number) => `Còn ${minutes} phút nữa là đạt mục tiêu hôm nay.`,
+  dailyGoalDone: 'Đã đạt mục tiêu hôm nay.',
   statsEmpty: 'Chưa có dữ liệu đọc.',
 
   notifyChapterTitle: 'Hết giờ đọc chương',
